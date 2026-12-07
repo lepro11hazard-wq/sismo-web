@@ -7,6 +7,7 @@ const Story = (() => {
   let stamps = {};
   let current = 0;
   let audio = null;
+  let waveStop = null;
 
   function init(stepTitles) {
     titles = stepTitles;
@@ -43,13 +44,13 @@ const Story = (() => {
   function runBar(d) {
     const bar = $("story-bar");
     bar.style.transition = "none";
-    bar.style.width = "0%";
+    bar.style.transform = "scaleX(0)";
     void bar.offsetWidth;
     if (d.step === d.total) {
-      bar.style.width = "100%";
+      bar.style.transform = "scaleX(1)";
     } else if (d.pause_s) {
-      bar.style.transition = `width ${d.pause_s}s linear`;
-      bar.style.width = "100%";
+      bar.style.transition = `transform ${d.pause_s}s linear`;
+      bar.style.transform = "scaleX(1)";
     } else {
       $("story-detail").textContent = `${d.text} Press Step to continue.`;
     }
@@ -62,7 +63,7 @@ const Story = (() => {
     $("story-title").textContent = "Press Play to run the Buea tremor as six steps.";
     $("story-detail").textContent = "Each step pauses about 8 seconds. Step skips ahead by hand.";
     $("story-bar").style.transition = "none";
-    $("story-bar").style.width = "0%";
+    $("story-bar").style.transform = "scaleX(0)";
     $("wave-box").hidden = true;
   }
 
@@ -83,6 +84,7 @@ const Story = (() => {
       if (x > sX) amp += 30 * Math.exp(-(x - sX) / 70);
       ys.push(mid + rnd() * amp * 2 * Math.sin(x * 0.9 + rnd()));
     }
+    if (waveStop) waveStop();
     const t0 = performance.now();
     const draw = (t) => {
       const upto = Math.min(W, Math.round(((t - t0) / 1600) * W));
@@ -104,9 +106,9 @@ const Story = (() => {
         ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(sX, 14); ctx.lineTo(sX, H - 4); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillStyle = "#ffb020"; ctx.fillText("S", sX + 4, 26);
       }
-      if (upto < W) requestAnimationFrame(draw);
+      return upto < W;
     };
-    requestAnimationFrame(draw);
+    waveStop = frames30(cv, draw);  // 30 fps, stops when the waveform box is hidden
   }
 
   // --- sound + browser notification ------------------------------------------------------------------

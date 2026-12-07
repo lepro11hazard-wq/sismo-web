@@ -15,7 +15,7 @@ const Panels = (() => {
 
   let chart = null;
   let shownScore = 0;
-  let scoreAnim = null;
+  let scoreAnim = null;  // stop() of the running count-up
   let lastWhyKey = "";
 
   // --- event card --------------------------------------------------------------------------
@@ -50,7 +50,7 @@ const Panels = (() => {
     for (const c of COMPONENTS) {
       const row = document.querySelector(`.bar-row[data-k="${c.key}"]`);
       const v = b[c.key] || 0;
-      row.querySelector(".bar > i").style.width = `${Math.min(100, (v / c.max) * 100)}%`;
+      row.querySelector(".bar > i").style.transform = `scaleX(${Math.min(1, v / c.max)})`;
       row.querySelector(".v").textContent = `${v}/${c.max}`;
     }
 
@@ -65,17 +65,19 @@ const Panels = (() => {
   function setRing(score, color) {
     const fill = $("ring-fill");
     fill.style.setProperty("--c", color);
-    cancelAnimationFrame(scoreAnim);
+    if (scoreAnim) scoreAnim();
     const paint = (v) => { fill.style.setProperty("--p", v); $("ev-score").textContent = Math.round(v); };
+    paint(shownScore);
     if (REDUCED_MOTION) { shownScore = score; paint(score); return; }
     const from = shownScore, t0 = performance.now(), dur = 1200;
-    const tick = (t) => {
+    // 30 fps is plenty for a count-up; the loop stops early if the card is hidden
+    scoreAnim = frames30(fill, (t) => {
       const k = Math.min(1, (t - t0) / dur);
       shownScore = from + (score - from) * (1 - Math.pow(1 - k, 3));
       paint(shownScore);
-      if (k < 1) scoreAnim = requestAnimationFrame(tick);
-    };
-    scoreAnim = requestAnimationFrame(tick);
+      return k < 1;
+    });
+    if (fill.offsetParent === null) { shownScore = score; paint(score); }
   }
 
   function renderWhy(ev) {
@@ -170,7 +172,7 @@ const Panels = (() => {
     $("event-body").hidden = true;
     $("why-card").hidden = true;
     $("chart-note").hidden = false;
-    cancelAnimationFrame(scoreAnim);
+    if (scoreAnim) scoreAnim();
     shownScore = 0;
     lastWhyKey = "";
     $("ev-score").textContent = "0";

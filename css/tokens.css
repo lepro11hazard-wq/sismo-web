@@ -18,9 +18,12 @@
   --pending: #9ca3af;
   --merged: #a78bfa;
 
-  --glass-bg: rgba(18, 16, 14, 0.5);
+  /* Performance (sismo-perf/PERF-NOTES.md): no live blur on cards. Solid translucent
+     backgrounds; only the top nav keeps a light blur (--nav-blur). */
+  --glass-bg: rgba(16, 14, 12, 0.74);
+  --glass-over-map: rgba(16, 14, 12, 0.78);
   --glass-border: rgba(255, 255, 255, 0.12);
-  --glass-blur: 16px;
+  --nav-blur: 10px;
   --r-card: 20px;
   --r-panel: 30px;
   --r-btn: 14px;
@@ -32,8 +35,6 @@
 
 .glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
 }
 

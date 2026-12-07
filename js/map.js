@@ -3,6 +3,23 @@
 
 const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// requestAnimationFrame loop capped at 30 fps (PERF-NOTES). step(now) returns false to finish.
+// The loop also stops as soon as `el` is hidden or removed. Returns a stop() function.
+function frames30(el, step) {
+  let id = 0, last = -Infinity, live = true;
+  const tick = (now) => {
+    if (!live) return;
+    if (!el.isConnected || el.offsetParent === null || document.hidden) { live = false; return; }
+    if (now - last >= 1000 / 30 - 1) {
+      last = now;
+      if (step(now) === false) { live = false; return; }
+    }
+    id = requestAnimationFrame(tick);
+  };
+  id = requestAnimationFrame(tick);
+  return () => { live = false; cancelAnimationFrame(id); };
+}
+
 const SismoMap = (() => {
   const STATUS_COLOR = {
     accepted: "#34d399", pending: "#9ca3af", rejected: "#ef4444", merged: "#a78bfa", flagged: "#ffb020",
@@ -75,7 +92,7 @@ const SismoMap = (() => {
     if (scopes.has(site.scope_id)) return;
     const icon = L.divIcon({
       className: "", iconSize: [20, 20], iconAnchor: [10, 10],
-      html: '<div class="sc-mk"><i class="arrow"></i><i class="box"></i></div>',
+      html: '<div class="sc-mk"><i class="halo"></i><i class="arrow"></i><i class="box"></i></div>',
     });
     const m = L.marker([site.lat, site.lon], { icon, zIndexOffset: 400 }).addTo(map);
     m.bindTooltip(scopeTip(site, "No record yet"), { direction: "top", offset: [0, -8] });
@@ -142,13 +159,15 @@ const SismoMap = (() => {
     queueHeat();
   }
 
+  // Redraw the heatmap at most every 500 ms: reports arriving in between are batched.
+  const HEAT_EVERY_MS = 500;
   function queueHeat() {
     if (heatQueued) return;
     heatQueued = true;
     setTimeout(() => {
       heatQueued = false;
       heat.setLatLngs(heatPoints());
-    }, 250);
+    }, HEAT_EVERY_MS);
   }
 
   // --- event -------------------------------------------------------------------------------
@@ -174,7 +193,7 @@ const SismoMap = (() => {
     if (!epi) {
       epi = L.marker(latlng, {
         icon: L.divIcon({ className: "", iconSize: [22, 22], iconAnchor: [11, 11],
-          html: '<div class="epi"><i class="epi-ring"></i><i class="epi-ring r2"></i><i class="core"></i></div>' }),
+          html: '<div class="epi"><i class="glow"></i><i class="epi-ring"></i><i class="epi-ring r2"></i><i class="core"></i></div>' }),
         zIndexOffset: 900, interactive: false,
       }).addTo(eventLayer);
     }
