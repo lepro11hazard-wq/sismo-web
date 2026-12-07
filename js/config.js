@@ -1,6 +1,11 @@
 // The ONLY place the frontend learns where the Sismo API lives (PRD section 5).
+
+// >>> REPLACE after deploying sismo-api on Render: copy the URL shown at the top of the
+// >>> service page (e.g. https://sismo-api-ab12.onrender.com). https, no trailing slash.
+const PROD_API_BASE = "https://REPLACE-ME-sismo-api.onrender.com";
+
 const IS_LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const API_BASE = IS_LOCAL ? "http://127.0.0.1:8000" : "https://sismo-api.onrender.com"; // replace after first deploy
+const API_BASE = IS_LOCAL ? "http://127.0.0.1:8000" : PROD_API_BASE.replace(/\/+$/, "");
 const WS_BASE = API_BASE.replace(/^http/, "ws");
 
 // Dark basemap. CARTO Dark Matter (the PRD look) now needs an API key from
