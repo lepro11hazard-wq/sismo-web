@@ -3,15 +3,150 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sismo — Dashboard</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <title>Sismo — Mount Cameroon live</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/styles.css?v=m3.3">
 </head>
-<body>
-  <main class="page">
-    <h1>Sismo dashboard</h1>
-    <p><span class="simulated-badge">SIMULATED DATA</span></p>
-    <p class="muted">Live map, event card and report stream arrive in milestone M3.</p>
+<body class="mode-analyst">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>Sismo</h1>
+        <p class="muted small">Mount Cameroon multi-source monitoring</p>
+      </div>
+      <span class="simulated-badge" title="Station feeds, seismoscopes and reports in this demo are simulated">SIMULATED DATA</span>
+    </div>
+    <div class="topbar-right">
+      <div class="seg" role="tablist" aria-label="View mode">
+        <button id="mode-analyst" class="seg-btn active" role="tab" aria-selected="true">Analyst</button>
+        <button id="mode-responder" class="seg-btn" role="tab" aria-selected="false">Responder</button>
+      </div>
+      <span id="conn" class="chip chip-wait" title="Live connection to the Sismo API">connecting…</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col-main">
+      <div class="card map-card">
+        <div id="map" aria-label="Map of Mount Cameroon with stations, seismoscopes, reports and events"></div>
+        <div class="map-legend">
+          <span><i class="lg lg-online"></i>Station online</span>
+          <span><i class="lg lg-offline"></i>Station offline</span>
+          <span><i class="lg lg-scope"></i>Seismoscope</span>
+          <span><i class="dot" style="--c:var(--ok)"></i>Accepted</span>
+          <span><i class="dot" style="--c:var(--pending)"></i>Pending</span>
+          <span><i class="dot" style="--c:var(--bad)"></i>Rejected</span>
+          <span><i class="dot" style="--c:var(--merged)"></i>Merged</span>
+          <span><i class="dot" style="--c:var(--ember)"></i>Flagged</span>
+        </div>
+      </div>
+
+      <div class="card story-card" id="story">
+        <div class="card-head">
+          <h2>Live story</h2>
+          <div class="btn-row">
+            <button id="btn-play" class="btn btn-lava">▶ Play event</button>
+            <button id="btn-step" class="btn">Step ⏭</button>
+            <button id="btn-reset" class="btn btn-ghost">Reset</button>
+          </div>
+        </div>
+        <ol class="story-steps" id="story-steps"></ol>
+        <div class="story-now">
+          <div class="story-text">
+            <div class="story-title" id="story-title">Press Play to run the Buea tremor as six steps.</div>
+            <div class="muted" id="story-detail">Each step pauses about 8 seconds. Step skips ahead by hand.</div>
+            <div class="story-progress"><div id="story-bar"></div></div>
+          </div>
+          <div class="wave-box" id="wave-box" hidden>
+            <canvas id="wave" width="360" height="90" aria-label="Simulated seismogram with the P pick marked"></canvas>
+            <span class="wave-label mono" id="wave-label"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h2>Report stream</h2><span class="muted mono" id="report-count">0</span></div>
+          <ul class="stream" id="stream"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Station health</h2><span class="muted mono" id="station-count"></span></div>
+          <ul class="stations" id="stations"></ul>
+          <div class="analyst-only demo-box">
+            <h3>Demo scenarios</h3>
+            <div class="btn-row wrap" id="scenario-buttons"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="col-side">
+      <div class="card event-card" id="event-card">
+        <div class="empty" id="event-empty">
+          <h2>No event</h2>
+          <p class="muted">An event appears here when stations, seismoscopes or people agree that something shook.</p>
+        </div>
+        <div id="event-body" hidden>
+          <div class="ev-top">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
+                <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"></circle>
+              </svg>
+              <div class="ring-num"><span class="mono" id="ev-score">0</span><small>/100</small></div>
+            </div>
+            <div class="ev-facts">
+              <div class="ev-badges"><span class="state-badge" id="ev-state">candidate</span><span class="tag-sim">SIMULATED</span></div>
+              <div class="ev-where" id="ev-where"></div>
+              <dl class="facts">
+                <dt>Epicenter</dt><dd class="mono" id="ev-epi"></dd>
+                <dt>Depth</dt><dd class="mono" id="ev-depth"></dd>
+                <dt>Magnitude</dt><dd class="mono" id="ev-mag"></dd>
+                <dt>Zone</dt><dd class="mono" id="ev-unc"></dd>
+              </dl>
+            </div>
+          </div>
+          <div class="analyst-only">
+            <div class="bars" id="ev-bars"></div>
+            <h3>Why this score</h3>
+            <ol class="why" id="ev-why"></ol>
+            <h3>Gaps &amp; conflicts</h3>
+            <ul class="issues" id="ev-issues"></ul>
+            <h3>Timeline</h3>
+            <div class="chart-box"><canvas id="ev-chart" aria-label="Confidence over time"></canvas></div>
+          </div>
+          <div class="responder-only" id="responder"></div>
+          <div class="approve-row" id="approve-row" hidden>
+            <button class="btn btn-lava" id="btn-approve">Approve alert &amp; notify quarter heads</button>
+            <p class="muted small">Nothing is sent automatically. A person approves every public alert.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
   </main>
-  <script src="js/config.js"></script>
+
+  <footer class="footer">
+    <span class="chip" title="Africa's Talking sandbox gateway arrives in milestone M4">SMS gateway: sandbox (M4)</span>
+    <span class="chip" id="queue-chip" title="Reports saved offline on this device, waiting to sync">Offline queue: 0</span>
+    <a class="chip" href="lowband.html">Low-band page</a>
+    <span class="chip">Language: EN</span>
+    <span class="chip muted">Stations, positions and readings are SIMULATED</span>
+  </footer>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js?v=m3.3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="js/map.js?v=m3.3"></script>
+  <script src="js/panels.js?v=m3.3"></script>
+  <script src="js/story.js?v=m3.3"></script>
+  <script src="js/app.js?v=m3.3"></script>
 </body>
 </html>
