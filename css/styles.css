@@ -1,0 +1,52 @@
+/* Sismo design tokens (PRD section 10). Page styles arrive in M3/M4. */
+:root {
+  --bg: #0b0a09;
+  --lava: #ff5a1f;
+  --ember: #ffb020;
+  --station: #38bdf8;
+  --text: #f2ede6;
+  --muted: rgba(242, 237, 230, 0.6);
+  --glass: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+}
+
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0 0 0.5rem; }
+
+a { color: var(--ember); }
+
+.page { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+
+.card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 16px;
+  backdrop-filter: blur(12px);
+}
+
+.simulated-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  color: var(--bg);
+  background: var(--ember);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
