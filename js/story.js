@@ -142,7 +142,7 @@ const Story = (() => {
     const t = toast({
       cls: "analyst", title: `🔔 ${d.title}`,
       body: `${d.confidence}/100 · ${d.where}. A person must review and approve any alert. SIMULATED.`,
-      action: "Review", onAction: onOpen, sticky: true,
+      action: "Review", onAction: onOpen, ms: 8000,
     });
     t.addEventListener("click", () => { onOpen(); dismiss(t); });
     try {
@@ -164,14 +164,30 @@ const Story = (() => {
       close.addEventListener("click", (e) => { e.stopPropagation(); dismiss(el); });
     }
     $("toasts").prepend(el);
+    placeToasts();
     if (!sticky) setTimeout(() => dismiss(el), ms);
     return el;
   }
 
+  // Toasts sit at the top-right of the screen, but slide left of the event card when they
+  // would otherwise cover it (the card floats at the top-right of the map).
+  function placeToasts() {
+    const stack = $("toasts");
+    stack.style.right = "20px";
+    if (!stack.children.length) return;
+    const card = $("event-card").getBoundingClientRect();
+    const box = stack.getBoundingClientRect();
+    const overlaps = card.width && card.bottom > box.top && card.top < box.bottom && card.left < box.right && card.right > box.left;
+    const room = card.left - 16 - 20;
+    if (overlaps && room >= Math.min(340, box.width)) stack.style.right = `${Math.round(innerWidth - card.left + 16)}px`;
+  }
+  addEventListener("scroll", placeToasts, { passive: true });
+  addEventListener("resize", placeToasts);
+
   function dismiss(el) {
     if (!el.isConnected) return;
     el.classList.add("out");
-    setTimeout(() => el.remove(), 320);
+    setTimeout(() => { el.remove(); placeToasts(); }, 320);
   }
 
   return { init, onStep, showUpTo, reset, prepareAlerts, analystNotification, toast };

@@ -17,6 +17,7 @@ const MAP_TILES = CARTO_TILE_URL
   : [
       { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors", maxZoom: 16 },
+      // labels-only layer, drawn above the markers ("labels: true")
       { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-        attribution: "", maxZoom: 16 },
+        attribution: "", maxZoom: 16, labels: true },
     ];

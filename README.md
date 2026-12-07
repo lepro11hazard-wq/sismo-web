@@ -1,6 +1,14 @@
 # sismo-web
 
-Frontend for **Sismo**, a multi-source monitoring platform for Mount Cameroon: a live dashboard (map, event card, report stream, Story mode). It uses plain HTML, CSS and JS with Leaflet, Leaflet.heat and Chart.js from a CDN. There is no build step.
+Frontend for **Sismo**, a multi-source monitoring platform for Mount Cameroon. Plain HTML, CSS and JS, no build step.
+
+| Page | What it is |
+|---|---|
+| `index.html` | Landing page: scroll-driven calm → night-eruption video, 3D contour terrain, sources, CTA. No libraries. |
+| `dashboard.html` | Live dashboard: map with floating event / "Why this score" cards, Live story, evidence. Leaflet, Leaflet.heat and Chart.js from a CDN. `dashboard.html?play=1` starts Story mode on load. |
+| `report.html`, `sensor.html`, `lowband.html` | Placeholders for milestones M4/M5. |
+
+Design tokens shared by both pages live in `css/tokens.css`. Videos and images are in `assets/`.
 
 > Stations, positions and readings shown here are **SIMULATED**.
 
@@ -11,10 +19,12 @@ The backend is the separate `sismo-api` repo. Its address comes only from `js/co
 Start sismo-api on port 8000 first. Then, in this folder:
 
 ```powershell
-python -m http.server 8080
+python serve.py
 ```
 
-Open http://localhost:8080 and press **Play event**.
+Open http://localhost:8080, scroll through the eruption and click **Play the live event**.
+
+`serve.py` is `python -m http.server` plus HTTP Range requests. Without Range, browsers cannot seek inside a video, so the landing-page eruption would stay on its first frame. Render's static hosting supports Range already.
 
 ## Configure
 
@@ -32,4 +42,4 @@ Open http://localhost:8080 and press **Play event**.
    - Publish Directory: `.`
 3. Set sismo-api's `FRONTEND_URL` to this site's URL (no trailing slash) and redeploy the API.
 
-After changing CSS or JS, bump `?v=` in `index.html` so browsers fetch the new files.
+After changing CSS or JS, bump `?v=` in `dashboard.html` so browsers fetch the new files.

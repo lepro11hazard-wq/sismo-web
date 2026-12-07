@@ -3,12 +3,11 @@
 
 const Panels = (() => {
   const $ = (id) => document.getElementById(id);
-  const RING_C = 2 * Math.PI * 52;
   const COMPONENTS = [
     { key: "instruments", label: "Instruments", max: 40, color: "#38bdf8" },
     { key: "seismoscopes", label: "Seismoscopes", max: 20, color: "#ffb020" },
-    { key: "citizens", label: "Citizens", max: 30, color: "#ff5a1f" },
-    { key: "coherence", label: "Coherence", max: 10, color: "#34d399" },
+    { key: "citizens", label: "Citizen reports", max: 30, color: "#ff5a1f" },
+    { key: "coherence", label: "Physical coherence", max: 10, color: "#c4b5fd" },
   ];
   const COMP_COLOR = Object.fromEntries(COMPONENTS.map((c) => [c.key, c.color]));
   const STATE_RING = { candidate: "#9ca3af", probable: "#ffb020", confirmed: "#ff5a1f", unverified_crowd: "#a78bfa" };
@@ -23,9 +22,8 @@ const Panels = (() => {
   function initBars() {
     $("ev-bars").innerHTML = COMPONENTS.map((c) => `
       <div class="bar-row" data-k="${c.key}">
-        <span>${c.label}</span>
-        <div class="bar-track"><div class="bar-fill" style="background:${c.color}"></div></div>
-        <span class="v">0/${c.max}</span>
+        <div class="lbl"><span>${c.label}</span><span class="v">0/${c.max}</span></div>
+        <div class="bar"><i style="background:${c.color}"></i></div>
       </div>`).join("");
   }
 
@@ -33,6 +31,8 @@ const Panels = (() => {
     if (!ev) return clearEvent();
     $("event-empty").hidden = true;
     $("event-body").hidden = false;
+    $("why-card").hidden = false;
+    $("chart-note").hidden = true;
 
     const state = ev.state || "candidate";
     const badge = $("ev-state");
@@ -50,7 +50,7 @@ const Panels = (() => {
     for (const c of COMPONENTS) {
       const row = document.querySelector(`.bar-row[data-k="${c.key}"]`);
       const v = b[c.key] || 0;
-      row.querySelector(".bar-fill").style.width = `${Math.min(100, (v / c.max) * 100)}%`;
+      row.querySelector(".bar > i").style.width = `${Math.min(100, (v / c.max) * 100)}%`;
       row.querySelector(".v").textContent = `${v}/${c.max}`;
     }
 
@@ -61,17 +61,18 @@ const Panels = (() => {
     $("approve-row").hidden = ev.alert_status !== "pending_approval";
   }
 
+  // Conic-gradient ring (landing page style). Number and arc count up together.
   function setRing(score, color) {
-    const fg = $("ring-fg");
-    fg.style.stroke = color;
-    fg.style.strokeDashoffset = String(RING_C * (1 - score / 100));
-    // count the number up/down so the change is visible
+    const fill = $("ring-fill");
+    fill.style.setProperty("--c", color);
     cancelAnimationFrame(scoreAnim);
+    const paint = (v) => { fill.style.setProperty("--p", v); $("ev-score").textContent = Math.round(v); };
+    if (REDUCED_MOTION) { shownScore = score; paint(score); return; }
     const from = shownScore, t0 = performance.now(), dur = 1200;
     const tick = (t) => {
       const k = Math.min(1, (t - t0) / dur);
-      shownScore = Math.round(from + (score - from) * (1 - Math.pow(1 - k, 3)));
-      $("ev-score").textContent = shownScore;
+      shownScore = from + (score - from) * (1 - Math.pow(1 - k, 3));
+      paint(shownScore);
       if (k < 1) scoreAnim = requestAnimationFrame(tick);
     };
     scoreAnim = requestAnimationFrame(tick);
@@ -167,17 +168,20 @@ const Panels = (() => {
   function clearEvent() {
     $("event-empty").hidden = false;
     $("event-body").hidden = true;
+    $("why-card").hidden = true;
+    $("chart-note").hidden = false;
+    cancelAnimationFrame(scoreAnim);
     shownScore = 0;
     lastWhyKey = "";
     $("ev-score").textContent = "0";
-    $("ring-fg").style.strokeDashoffset = String(RING_C);
+    $("ring-fill").style.setProperty("--p", 0);
     if (chart) { chart.destroy(); chart = null; }
   }
 
   function flashEventCard() {
     const card = $("event-card");
     card.classList.remove("flash"); void card.offsetWidth; card.classList.add("flash");
-    card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    $("map-section").scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "start" });
   }
 
   // --- report stream ---------------------------------------------------------------------------

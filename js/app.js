@@ -12,6 +12,14 @@
   let ws = null;
   let retry = 0;
 
+  // After a reload, light up the seismoscopes that recorded the current event.
+  async function restoreScopes(eventId) {
+    try {
+      const recs = await api(`/api/seismoscopes/records?event_id=${eventId}`);
+      recs.forEach(SismoMap.scopeRecord);
+    } catch (err) { console.warn("Could not restore seismoscope records:", err); }
+  }
+
   async function api(path, opts = {}) {
     const res = await fetch(API_BASE + path, {
       method: opts.method || "GET",
@@ -73,7 +81,10 @@
     stations.forEach(setStation);
     scopes.seismoscopes.forEach(SismoMap.addScopeSite);
     reports.reverse().forEach(setReport);
-    if (events.length) setEvent(events[0]);
+    if (events.length) {
+      setEvent(events[0]);
+      await restoreScopes(events[0].id);
+    }
     Story.init(demo.titles);
     if (demo.step) Story.showUpTo(demo.step);
     renderScenarioButtons(demo.scenarios);
@@ -93,6 +104,7 @@
       if (retry > 0) loadAll().catch(console.warn); // catch up on anything missed while disconnected
       retry = 0;
       setConn("live", "chip-ok");
+      autoPlayOnce();
     };
     ws.onmessage = (e) => {
       let msg;
@@ -139,6 +151,20 @@
     const ev = state.events.get(id);
     if (ev) setEvent(ev);
     Panels.flashEventCard();
+  }
+
+  // dashboard.html?play=1 (linked from the landing page) starts Story mode once the live feed is up.
+  let autoPlay = new URLSearchParams(location.search).get("play") === "1";
+  function autoPlayOnce() {
+    if (!autoPlay) return;
+    autoPlay = false;
+    history.replaceState(null, "", location.pathname + location.hash); // a reload must not restart it
+    Story.prepareAlerts();
+    // browsers only allow sound after a user gesture: unlock it on the first click or key press
+    const unlock = () => Story.prepareAlerts();
+    addEventListener("pointerdown", unlock, { once: true });
+    addEventListener("keydown", unlock, { once: true });
+    demoCall("/api/demo/play", "Play");
   }
 
   function setConn(text, cls) {

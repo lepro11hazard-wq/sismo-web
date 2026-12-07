@@ -1,6 +1,8 @@
 // Live map: stations, seismoscopes, report dots + heatmap, event zone and epicenter.
 // Every position on this map is SIMULATED (approximate placeholders).
 
+const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 const SismoMap = (() => {
   const STATUS_COLOR = {
     accepted: "#34d399", pending: "#9ca3af", rejected: "#ef4444", merged: "#a78bfa", flagged: "#ffb020",
@@ -18,9 +20,16 @@ const SismoMap = (() => {
 
   function init(getHeatPoints) {
     heatPoints = getHeatPoints;
-    map = L.map("map", { zoomControl: true, preferCanvas: false }).setView(MAP_CENTRE, 10);
+    map = L.map("map", { zoomControl: false, preferCanvas: false }).setView(MAP_CENTRE, 10);
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    // Town labels sit ABOVE the markers so seismoscopes and stations never hide them.
+    const labels = map.createPane("labels");
+    labels.style.zIndex = 650;
+    labels.style.pointerEvents = "none";
+    labels.classList.add("leaflet-labels-pane");
     for (const t of MAP_TILES) {  // tile source is set in js/config.js
-      L.tileLayer(t.url, { maxZoom: t.maxZoom || 19, attribution: t.attribution, subdomains: "abcd" }).addTo(map);
+      L.tileLayer(t.url, { maxZoom: t.maxZoom || 19, attribution: t.attribution, subdomains: "abcd",
+                           pane: t.labels ? "labels" : "tilePane" }).addTo(map);
     }
 
     map.createPane("zone").style.zIndex = 410;
@@ -66,10 +75,10 @@ const SismoMap = (() => {
     if (scopes.has(site.scope_id)) return;
     const icon = L.divIcon({
       className: "", iconSize: [20, 20], iconAnchor: [10, 10],
-      html: `<div class="sc-mk"><i class="arrow"></i><i class="box"></i><span class="lbl">${esc(site.scope_id)}</span></div>`,
+      html: '<div class="sc-mk"><i class="arrow"></i><i class="box"></i></div>',
     });
     const m = L.marker([site.lat, site.lon], { icon, zIndexOffset: 400 }).addTo(map);
-    m.bindTooltip(`<b>${esc(site.scope_id)}</b> ${esc(site.name)}<br>No record yet · SIMULATED`, { direction: "top", offset: [0, -8] });
+    m.bindTooltip(scopeTip(site, "No record yet"), { direction: "top", offset: [0, -8] });
     m.site = site;
     scopes.set(site.scope_id, m);
   }
@@ -82,10 +91,11 @@ const SismoMap = (() => {
       el.classList.remove("silent");
       const arrow = el.querySelector(".arrow");
       if (r.direction_deg != null) arrow.style.transform = `rotate(${r.direction_deg}deg)`;
-      el.querySelector(".lbl").textContent = `${r.scope_id} ${r.peak_displacement_mm} mm`;
     });
+    // displacement values only on hover, so the map's town labels stay readable
     const dir = r.direction_deg != null ? `, heading ${Math.round(r.direction_deg)}°` : "";
-    m.setTooltipContent(`<b>${esc(r.scope_id)}</b> ${esc(m.site.name)}<br>Peak ${r.peak_displacement_mm} mm${dir} · SIMULATED`);
+    const check = r.check ? ` · MMI ${roman(r.check.mmi)} (${esc(r.check.label)})` : "";
+    m.setTooltipContent(scopeTip(m.site, `Peak ${Number(r.peak_displacement_mm).toFixed(2)} mm${dir}${check}`));
   }
 
   function markSilentScopes(ids) {
@@ -93,7 +103,7 @@ const SismoMap = (() => {
       withEl(m, (el) => {
         const silent = ids.includes(id) && !el.classList.contains("triggered");
         el.classList.toggle("silent", silent);
-        if (silent) el.querySelector(".lbl").textContent = `${id} silent`;
+        if (silent) m.setTooltipContent(scopeTip(m.site, "Did not trigger (expected to feel it)"));
       });
     }
   }
@@ -169,7 +179,10 @@ const SismoMap = (() => {
       }).addTo(eventLayer);
     }
     epi.setLatLng(latlng);
-    if (isNew && zone) map.flyToBounds(zone.getBounds().pad(0.9), { duration: 1.2, maxZoom: 12 });
+    if (isNew && zone) {
+      if (REDUCED_MOTION) map.fitBounds(zone.getBounds().pad(0.9), { maxZoom: 12 });
+      else map.flyToBounds(zone.getBounds().pad(0.9), { duration: 1.2, maxZoom: 12 });
+    }
     zoneEventId = ev.id;
   }
 
@@ -189,11 +202,15 @@ const SismoMap = (() => {
     for (const [id, m] of scopes) {
       withEl(m, (el) => {
         el.classList.remove("triggered", "silent", "highlight");
-        el.querySelector(".lbl").textContent = id;
       });
-      m.setTooltipContent(`<b>${esc(id)}</b> ${esc(m.site.name)}<br>No record yet · SIMULATED`);
+      m.setTooltipContent(scopeTip(m.site, "No record yet"));
     }
-    map.flyTo(MAP_CENTRE, 10, { duration: 0.8 });
+    if (REDUCED_MOTION) map.setView(MAP_CENTRE, 10);
+    else map.flyTo(MAP_CENTRE, 10, { duration: 0.8 });
+  }
+
+  function scopeTip(site, line) {
+    return `<b>${esc(site.scope_id)} ${esc(site.name)}</b><br>${line} · SIMULATED`;
   }
 
   function withEl(marker, fn) {

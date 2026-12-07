@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sismo · Live dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/tokens.css?v=m3.7">
+  <link rel="stylesheet" href="css/styles.css?v=m3.7">
+</head>
+<body class="mode-analyst dash">
+  <div class="wrap">
+    <header class="nav glass">
+      <a class="logo" href="index.html" title="Back to the Sismo home page">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 9 L15 4" stroke="#FFB020" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Sismo</span>
+      </a>
+      <nav aria-label="Dashboard sections">
+        <a href="#map-section">Map</a><a href="#story">Live story</a><a href="#evidence">Evidence</a>
+      </nav>
+      <div class="nav-right">
+        <span class="sim-chip" title="Station feeds, seismoscopes and reports in this demo are simulated">SIMULATED</span>
+        <div class="seg" role="tablist" aria-label="View mode">
+          <button id="mode-analyst" class="seg-btn active" role="tab" aria-selected="true">Analyst</button>
+          <button id="mode-responder" class="seg-btn" role="tab" aria-selected="false">Responder</button>
+        </div>
+        <span id="conn" class="chip chip-wait" title="Live connection to the Sismo API">connecting…</span>
+      </div>
+    </header>
+
+    <!-- 01 · live map with floating glass cards -->
+    <section id="map-section" class="section">
+      <div class="sec-head">
+        <div class="kicker">01 · Live map</div>
+        <h2>Mount Cameroon, right now.</h2>
+      </div>
+      <div class="map-wrap">
+        <div id="map" aria-label="Map of Mount Cameroon with stations, seismoscopes, reports and events"></div>
+        <div class="map-overlay">
+          <div class="ov ov-tr">
+            <div class="glass card event-card" id="event-card">
+              <div class="empty" id="event-empty">
+                <div class="kicker">Event</div>
+                <h3>No event yet</h3>
+                <p class="muted">An event appears when stations, seismoscopes or people agree that something shook.</p>
+              </div>
+              <div id="event-body" hidden>
+                <div class="ev-head">
+                  <span class="state-badge" id="ev-state">candidate</span>
+                  <span class="tag-sim">SIMULATED</span>
+                </div>
+                <div class="ev-top">
+                  <div class="ring" aria-hidden="true">
+                    <div class="spin"></div>
+                    <div class="ring-fill" id="ring-fill">
+                      <div class="ring-core"><span id="ev-score">0</span><small>confidence</small></div>
+                    </div>
+                  </div>
+                  <div class="ev-facts">
+                    <div class="ev-where" id="ev-where"></div>
+                    <dl class="facts">
+                      <dt>Epicenter</dt><dd class="mono" id="ev-epi"></dd>
+                      <dt>Depth</dt><dd class="mono" id="ev-depth"></dd>
+                      <dt>Magnitude</dt><dd class="mono" id="ev-mag"></dd>
+                      <dt>Zone</dt><dd class="mono" id="ev-unc"></dd>
+                    </dl>
+                  </div>
+                </div>
+                <div class="analyst-only">
+                  <div class="bars" id="ev-bars"></div>
+                </div>
+                <div class="responder-only" id="responder"></div>
+                <div class="approve-row" id="approve-row" hidden>
+                  <button class="btn btn-lava" id="btn-approve">Approve alert &amp; notify quarter heads</button>
+                  <p class="muted small">Nothing is sent automatically. A person approves every public alert.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="ov ov-bl">
+            <div class="glass card why-card analyst-only" id="why-card" hidden>
+              <div class="kicker">Why this score</div>
+              <ol class="why" id="ev-why"></ol>
+              <div class="kicker kicker-gap">Gaps &amp; conflicts</div>
+              <ul class="issues" id="ev-issues"></ul>
+            </div>
+            <div class="glass legend">
+              <span><i class="lg lg-online"></i>Station online</span>
+              <span><i class="lg lg-offline"></i>Offline</span>
+              <span><i class="lg lg-scope"></i>Seismoscope</span>
+              <span><i class="dot" style="--c:var(--ok)"></i>Accepted</span>
+              <span><i class="dot" style="--c:var(--pending)"></i>Pending</span>
+              <span><i class="dot" style="--c:var(--bad)"></i>Rejected</span>
+              <span><i class="dot" style="--c:var(--merged)"></i>Merged</span>
+              <span><i class="dot" style="--c:var(--ember)"></i>Flagged</span>
+              <span class="muted">Positions SIMULATED</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 · live story -->
+    <section id="story" class="section">
+      <div class="sec-head row">
+        <div>
+          <div class="kicker">02 · Live story</div>
+          <h2>Watch a tremor get verified.</h2>
+        </div>
+        <div class="btn-row">
+          <button id="btn-play" class="btn btn-lava">▶ Play event</button>
+          <button id="btn-step" class="btn btn-glass">Step ⏭</button>
+          <button id="btn-reset" class="btn btn-ghost">Reset</button>
+        </div>
+      </div>
+      <ol class="story-steps" id="story-steps"></ol>
+      <div class="glass card story-now">
+        <div class="story-text">
+          <div class="story-title" id="story-title">Press Play to run the Buea tremor as six steps.</div>
+          <div class="muted" id="story-detail">Each step pauses about 8 seconds. Step skips ahead by hand.</div>
+          <div class="story-progress"><div id="story-bar"></div></div>
+        </div>
+        <div class="wave-box" id="wave-box" hidden>
+          <canvas id="wave" width="360" height="90" aria-label="Simulated seismogram with the P pick marked"></canvas>
+          <span class="wave-label mono" id="wave-label"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · evidence -->
+    <section id="evidence" class="section">
+      <div class="sec-head">
+        <div class="kicker">03 · Evidence</div>
+        <h2>Every input, and what fusion did with it.</h2>
+      </div>
+      <div class="grid-3">
+        <div class="glass card">
+          <div class="card-head"><h3>Report stream</h3><span class="muted mono small" id="report-count">0</span></div>
+          <ul class="stream" id="stream"></ul>
+        </div>
+        <div class="glass card">
+          <div class="card-head"><h3>Station health</h3><span class="muted mono small" id="station-count"></span></div>
+          <ul class="stations" id="stations"></ul>
+          <div class="analyst-only demo-box">
+            <div class="kicker">Demo scenarios</div>
+            <div class="btn-row wrap" id="scenario-buttons"></div>
+          </div>
+        </div>
+        <div class="glass card">
+          <div class="card-head"><h3>Confidence timeline</h3><span class="muted small">seconds after origin</span></div>
+          <div class="chart-box"><canvas id="ev-chart" aria-label="Confidence over time"></canvas></div>
+          <p class="muted small chart-note" id="chart-note">Appears when an event forms.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="chip" title="Africa's Talking sandbox gateway arrives in milestone M4">SMS gateway: sandbox (M4)</span>
+      <span class="chip" id="queue-chip" title="Reports saved offline on this device, waiting to sync">Offline queue: 0</span>
+      <a class="chip" href="lowband.html">Low-band page</a>
+      <span class="chip">Language: EN</span>
+      <span class="chip muted">Stations, positions and readings are SIMULATED · not a real alert system</span>
+    </footer>
+  </div>
+
+  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+
+  <script src="js/config.js?v=m3.7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+  <script src="js/map.js?v=m3.7"></script>
+  <script src="js/panels.js?v=m3.7"></script>
+  <script src="js/story.js?v=m3.7"></script>
+  <script src="js/app.js?v=m3.7"></script>
+</body>
+</html>

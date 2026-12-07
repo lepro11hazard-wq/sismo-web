@@ -1,0 +1,47 @@
+/* Sismo design tokens, shared by the landing page (index.html) and the dashboard.
+   Source: sismo-landing/DESIGN-NOTES.md. */
+:root {
+  --bg: #0b0a09;
+  --surface: #13110f;
+  --line: #241f1b;
+  --lava: #ff5a1f;
+  --ember: #ffb020;
+  --cyan: #38bdf8;
+  --station: #38bdf8;
+  --text: #f2ede6;
+  --muted: #c9c2b8;
+  --faint: rgba(242, 237, 230, 0.4);
+  --on-lava: #1a0a03;
+
+  --ok: #34d399;
+  --bad: #ef4444;
+  --pending: #9ca3af;
+  --merged: #a78bfa;
+
+  --glass-bg: rgba(18, 16, 14, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-blur: 16px;
+  --r-card: 20px;
+  --r-panel: 30px;
+  --r-btn: 14px;
+
+  --font-head: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+}
+
+.kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember);
+}
+
+.mono { font-family: var(--font-mono); }

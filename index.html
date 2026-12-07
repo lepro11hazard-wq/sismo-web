@@ -1,152 +1,288 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sismo — Mount Cameroon live</title>
-  <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="css/styles.css?v=m3.4">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sismo · Mount Cameroon multi-source monitoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+:root{--bg:#0B0A09;--lava:#FF5A1F;--ember:#FFB020;--cyan:#38BDF8;--text:#F2EDE6;--muted:#C9C2B8;--line:#241F1B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:15px}
+a{color:inherit}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-0.02em}
+.mono{font-family:'JetBrains Mono',monospace}
+.glass{background:rgba(18,16,14,.5);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12)}
+.btn{display:inline-block;padding:16px 26px;border-radius:14px;border:0;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn-lava{background:var(--lava);color:#1A0A03}
+.chip{display:inline-block;padding:7px 14px;border-radius:999px;font-size:12px;letter-spacing:.1em}
+.wrap{max-width:1440px;margin:0 auto;padding:0 24px}
+.kicker{font-size:11px;letter-spacing:.14em;color:var(--ember)}
+/* hero */
+#story{position:relative;height:3200px}
+#stage{position:sticky;top:0;height:100vh;min-height:640px;overflow:hidden}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+#v-erupt{opacity:0}
+.shade{position:absolute;inset:0;pointer-events:none}
+.hero-inner{position:relative;height:100%;max-width:1440px;margin:0 auto;padding:20px 24px 36px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+header.nav{border-radius:999px;padding:10px 12px 10px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header.nav nav a{padding:8px 16px;border-radius:999px;text-decoration:none;color:#E3DCD2}
+.stage-text{max-width:680px}
+.stage-text>div{display:none;flex-direction:column;gap:16px;animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.stage-text>div.on{display:flex}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.rail{list-style:none;margin:0;padding:16px 18px;border-radius:20px;display:flex;flex-direction:column;gap:12px;min-width:200px}
+.rail li{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.rail .dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.45)}
+.rail li.done .dot{background:var(--text);border-color:var(--text)}
+.rail li.on{color:var(--text);font-weight:600}
+.rail li.on .dot{background:var(--lava);border-color:var(--lava);box-shadow:0 0 0 4px rgba(255,90,31,.25)}
+.cue{animation:cue 2s ease-in-out infinite;font-size:11px;letter-spacing:.12em;color:#D9D2C8}
+@keyframes cue{50%{transform:translateY(6px);opacity:.5}}
+.ring{position:relative;width:112px;height:112px;flex-shrink:0}
+.ring .spin{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(255,122,61,.5);animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* terrain */
+#how{position:relative;height:720px;border-radius:30px;overflow:hidden;border:1px solid var(--line);margin-top:24px}
+#terrain{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;padding:20px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.card{border-radius:20px;padding:16px 18px}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:3px}
+/* sections */
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}
+.src{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#13110F}
+.src .img{height:170px;background-size:cover;background-position:center}
+.src .body{padding:20px;display:flex;flex-direction:column;gap:8px}
+.cta{margin:24px 0 48px;border-radius:30px;padding:48px;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;gap:18px;border:1px solid #3A2418;
+ background:linear-gradient(90deg,rgba(11,10,9,.94) 35%,rgba(11,10,9,.35)),url(assets/lava-river.jpg) center/cover}
+footer{color:#A39C93;font-size:12px;padding:0 0 40px}
+@media (max-width:720px){h1{font-size:52px!important}.stage-text h2{font-size:40px!important}.rail{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
 </head>
-<body class="mode-analyst">
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-dot"></span>
-      <div>
-        <h1>Sismo</h1>
-        <p class="muted small">Mount Cameroon multi-source monitoring</p>
-      </div>
-      <span class="simulated-badge" title="Station feeds, seismoscopes and reports in this demo are simulated">SIMULATED DATA</span>
-    </div>
-    <div class="topbar-right">
-      <div class="seg" role="tablist" aria-label="View mode">
-        <button id="mode-analyst" class="seg-btn active" role="tab" aria-selected="true">Analyst</button>
-        <button id="mode-responder" class="seg-btn" role="tab" aria-selected="false">Responder</button>
-      </div>
-      <span id="conn" class="chip chip-wait" title="Live connection to the Sismo API">connecting…</span>
-    </div>
-  </header>
+<body>
 
-  <main class="layout">
-    <section class="col-main">
-      <div class="card map-card">
-        <div id="map" aria-label="Map of Mount Cameroon with stations, seismoscopes, reports and events"></div>
-        <div class="map-legend">
-          <span><i class="lg lg-online"></i>Station online</span>
-          <span><i class="lg lg-offline"></i>Station offline</span>
-          <span><i class="lg lg-scope"></i>Seismoscope</span>
-          <span><i class="dot" style="--c:var(--ok)"></i>Accepted</span>
-          <span><i class="dot" style="--c:var(--pending)"></i>Pending</span>
-          <span><i class="dot" style="--c:var(--bad)"></i>Rejected</span>
-          <span><i class="dot" style="--c:var(--merged)"></i>Merged</span>
-          <span><i class="dot" style="--c:var(--ember)"></i>Flagged</span>
-        </div>
-      </div>
+<section id="story" aria-label="Mount Cameroon, from calm to eruption, driven by scrolling">
+  <div id="stage">
+    <video id="v-calm" src="assets/fako-calm.mp4" poster="assets/fako-poster.jpg" muted playsinline loop preload="auto" aria-hidden="true"></video>
+    <video id="v-erupt" src="assets/fako-erupt-night.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
+    <div class="shade" style="background:linear-gradient(180deg,rgba(8,6,5,.55) 0%,rgba(8,6,5,0) 22%,rgba(8,6,5,0) 50%,rgba(8,6,5,.85) 88%,#0B0A09 100%)"></div>
+    <div class="shade" style="background:linear-gradient(90deg,rgba(8,6,5,.6) 0%,rgba(8,6,5,0) 50%)"></div>
 
-      <div class="card story-card" id="story">
-        <div class="card-head">
-          <h2>Live story</h2>
-          <div class="btn-row">
-            <button id="btn-play" class="btn btn-lava">▶ Play event</button>
-            <button id="btn-step" class="btn">Step ⏭</button>
-            <button id="btn-reset" class="btn btn-ghost">Reset</button>
-          </div>
+    <div class="hero-inner">
+      <header class="nav glass">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 27 L13 9 L17 15 L20 11 L29 27 Z" fill="none" stroke="#FF5A1F" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 9 L15 4" stroke="#FFB020" stroke-width="2.2" stroke-linecap="round"/></svg>
+          <span style="font-family:'Space Grotesk';font-weight:700;font-size:19px">Sismo</span>
         </div>
-        <ol class="story-steps" id="story-steps"></ol>
-        <div class="story-now">
-          <div class="story-text">
-            <div class="story-title" id="story-title">Press Play to run the Buea tremor as six steps.</div>
-            <div class="muted" id="story-detail">Each step pauses about 8 seconds. Step skips ahead by hand.</div>
-            <div class="story-progress"><div id="story-bar"></div></div>
-          </div>
-          <div class="wave-box" id="wave-box" hidden>
-            <canvas id="wave" width="360" height="90" aria-label="Simulated seismogram with the P pick marked"></canvas>
-            <span class="wave-label mono" id="wave-label"></span>
-          </div>
-        </div>
-      </div>
+        <nav aria-label="Main"><a href="#how">How it works</a><a href="#sources">Sources</a><a href="dashboard.html">Live dashboard</a></nav>
+        <a href="dashboard.html" class="btn btn-lava" style="padding:10px 18px;border-radius:999px">Open dashboard</a>
+      </header>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head"><h2>Report stream</h2><span class="muted mono" id="report-count">0</span></div>
-          <ul class="stream" id="stream"></ul>
-        </div>
-        <div class="card">
-          <div class="card-head"><h2>Station health</h2><span class="muted mono" id="station-count"></span></div>
-          <ul class="stations" id="stations"></ul>
-          <div class="analyst-only demo-box">
-            <h3>Demo scenarios</h3>
-            <div class="btn-row wrap" id="scenario-buttons"></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+        <div class="stage-text" style="flex:1 1 560px;min-width:0">
+          <div data-st="0" class="on">
+            <span class="chip" style="align-self:flex-start;background:rgba(255,176,32,.18);color:#FFD27A;border:1px solid rgba(255,176,32,.4)">SIMULATION · NOT A REAL ALERT</span>
+            <h1 style="font-size:84px;line-height:.95;letter-spacing:-0.035em">Active,<br>but friendly.</h1>
+            <p style="margin:0;font-size:18px;line-height:1.55;color:#EDE6DC;max-width:520px">Mount Cameroon sleeps most days. When it stirs, Sismo turns stations, seismoscopes and the people of Fako into one verified picture, in minutes.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:12px"><button id="play" class="btn btn-lava">Watch it wake up</button><a href="dashboard.html" class="btn glass" style="color:var(--text)">Open live dashboard</a></div>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <aside class="col-side">
-      <div class="card event-card" id="event-card">
-        <div class="empty" id="event-empty">
-          <h2>No event</h2>
-          <p class="muted">An event appears here when stations, seismoscopes or people agree that something shook.</p>
-        </div>
-        <div id="event-body" hidden>
-          <div class="ev-top">
-            <div class="ring-wrap">
-              <svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
-                <circle cx="60" cy="60" r="52" class="ring-bg"></circle>
-                <circle cx="60" cy="60" r="52" class="ring-fg" id="ring-fg"></circle>
-              </svg>
-              <div class="ring-num"><span class="mono" id="ev-score">0</span><small>/100</small></div>
-            </div>
-            <div class="ev-facts">
-              <div class="ev-badges"><span class="state-badge" id="ev-state">candidate</span><span class="tag-sim">SIMULATED</span></div>
-              <div class="ev-where" id="ev-where"></div>
-              <dl class="facts">
-                <dt>Epicenter</dt><dd class="mono" id="ev-epi"></dd>
-                <dt>Depth</dt><dd class="mono" id="ev-depth"></dd>
-                <dt>Magnitude</dt><dd class="mono" id="ev-mag"></dd>
-                <dt>Zone</dt><dd class="mono" id="ev-unc"></dd>
-              </dl>
+          <div data-st="1">
+            <span class="mono" style="font-size:15px;color:#FFB070;letter-spacing:.08em">02:14:07 WAT</span>
+            <h2 style="font-size:64px;line-height:1">The ground shakes under Buea.</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="glass chip" style="letter-spacing:0;font-size:13px">P-wave picked at EKT</span><span class="glass chip" style="letter-spacing:0;font-size:13px">5 stations agree in 2 s</span><span class="glass chip" style="letter-spacing:0;font-size:13px">Seismoscopes swing in Bokwango and Molyko</span></div>
+          </div>
+          <div data-st="2">
+            <span class="mono" style="font-size:15px;color:#FFB070;letter-spacing:.08em">02:14:31 → 02:16:05</span>
+            <h2 style="font-size:64px;line-height:1">The people of Fako tell us what they felt.</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+              <div class="glass card"><div style="font-size:11px;color:#D9D2C8">SMS · USSD · web</div><div style="font-family:'Space Grotesk';font-size:28px;margin-top:4px">Reports pour in</div></div>
+              <div class="glass card"><div style="font-size:11px;color:#D9D2C8">Duplicates</div><div style="font-family:'Space Grotesk';font-size:28px;margin-top:4px">Merged</div></div>
+              <div class="glass card"><div style="font-size:11px;color:#D9D2C8">Pranks</div><div style="font-family:'Space Grotesk';font-size:28px;margin-top:4px">Rejected</div></div>
             </div>
           </div>
-          <div class="analyst-only">
-            <div class="bars" id="ev-bars"></div>
-            <h3>Why this score</h3>
-            <ol class="why" id="ev-why"></ol>
-            <h3>Gaps &amp; conflicts</h3>
-            <ul class="issues" id="ev-issues"></ul>
-            <h3>Timeline</h3>
-            <div class="chart-box"><canvas id="ev-chart" aria-label="Confidence over time"></canvas></div>
-          </div>
-          <div class="responder-only" id="responder"></div>
-          <div class="approve-row" id="approve-row" hidden>
-            <button class="btn btn-lava" id="btn-approve">Approve alert &amp; notify quarter heads</button>
-            <p class="muted small">Nothing is sent automatically. A person approves every public alert.</p>
+          <div data-st="3">
+            <div class="glass" style="border-radius:26px;padding:22px;display:flex;flex-direction:column;gap:16px;max-width:460px">
+              <div style="display:flex;justify-content:space-between;align-items:center"><span class="chip" style="background:var(--lava);color:#1A0A03;font-weight:600">CONFIRMED</span><span class="mono" style="font-size:12px;color:#D9D2C8">verified in minutes</span></div>
+              <div style="display:flex;align-items:center;gap:18px">
+                <div class="ring"><div class="spin"></div><div style="position:absolute;inset:8px;border-radius:50%;background:conic-gradient(#FF5A1F 0 95%,rgba(255,255,255,.12) 95% 100%);display:flex;align-items:center;justify-content:center"><div style="width:80px;height:80px;border-radius:50%;background:#14110F;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-family:'Space Grotesk';font-size:30px;font-weight:700">95</span><span style="font-size:11px;color:var(--muted)">confidence</span></div></div></div>
+                <div><h2 style="font-size:26px;font-weight:600">Real event, not noise.</h2><div style="color:#E3DCD2;margin-top:4px">A human approves every alert.</div></div>
+              </div>
+              <a href="dashboard.html?play=1" class="btn btn-lava" style="text-align:center">Watch it live on the dashboard</a>
+            </div>
           </div>
         </div>
+        <ol class="rail glass" aria-label="Story progress">
+          <li data-r="0"><span class="dot"></span><span class="mono" style="font-size:11px;opacity:.7">01</span>Calm</li>
+          <li data-r="1"><span class="dot"></span><span class="mono" style="font-size:11px;opacity:.7">02</span>Tremor</li>
+          <li data-r="2"><span class="dot"></span><span class="mono" style="font-size:11px;opacity:.7">03</span>People report</li>
+          <li data-r="3"><span class="dot"></span><span class="mono" style="font-size:11px;opacity:.7">04</span>Verified</li>
+          <li class="cue">SCROLL TO CONTINUE ↓</li>
+        </ol>
       </div>
-    </aside>
-  </main>
+    </div>
+  </div>
+</section>
 
-  <footer class="footer">
-    <span class="chip" title="Africa's Talking sandbox gateway arrives in milestone M4">SMS gateway: sandbox (M4)</span>
-    <span class="chip" id="queue-chip" title="Reports saved offline on this device, waiting to sync">Offline queue: 0</span>
-    <a class="chip" href="lowband.html">Low-band page</a>
-    <span class="chip">Language: EN</span>
-    <span class="chip muted">Stations, positions and readings are SIMULATED</span>
-  </footer>
+<main class="wrap">
+  <section id="how" aria-label="How Sismo works, on a 3D terrain of Mount Cameroon" style="background:#0B0A09">
+    <canvas id="terrain" role="img" aria-label="Animated 3D contour terrain of Mount Cameroon with glowing felt-report columns, station pins and a pulsing epicenter"></canvas>
+    <div class="overlay">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px">
+        <div class="glass card" style="max-width:380px;display:flex;flex-direction:column;gap:10px">
+          <div class="kicker">01 · HOW IT WORKS</div>
+          <h2 style="font-size:26px;font-weight:600;line-height:1.15">Three sources. One verified event.</h2>
+          <div style="font-size:13px;color:#D9D2C8;line-height:1.5">Stations locate it. Seismoscopes confirm it. People tell us how it felt. Every column is a person who reported shaking.</div>
+        </div>
+        <div class="glass card" style="width:300px;display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:11px;letter-spacing:.12em;color:var(--muted)">WHY WE TRUST IT</div>
+          <div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Instruments</span><span class="mono">/40</span></div><div class="bar"><i style="width:95%;background:#38BDF8"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Seismoscopes</span><span class="mono">/20</span></div><div class="bar"><i style="width:90%;background:#FFB020"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Citizen reports</span><span class="mono">/30</span></div><div class="bar"><i style="width:93%;background:#FF5A1F"></i></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:13px"><span>Physical coherence</span><span class="mono">/10</span></div><div class="bar"><i style="width:75%;background:#C4B5FD"></i></div></div>
+        </div>
+      </div>
+      <div class="glass card" style="align-self:flex-start;font-size:12px;color:#D9D2C8">Illustration · positions approximate · simulated event</div>
+    </div>
+  </section>
 
-  <div class="toast-stack" id="toasts" aria-live="polite"></div>
+  <section id="sources" aria-label="The three data sources" style="margin-top:56px">
+    <div class="kicker">02 · THE SOURCES</div>
+    <h2 style="font-size:44px;font-weight:600;margin-top:6px">Every eye on the mountain, connected.</h2>
+    <div class="grid3">
+      <article class="src"><div class="img" style="background-image:linear-gradient(180deg,rgba(11,10,9,0),#13110F),url(assets/crater.jpg)"></div><div class="body"><div class="kicker" style="color:#38BDF8">SEISMIC STATIONS</div><h3 style="font-size:22px">Where it started</h3><p style="margin:0;color:var(--muted);line-height:1.5">P and S arrival times from the station network locate the epicenter, with an honest uncertainty zone.</p></div></article>
+      <article class="src"><div class="img" style="background-image:linear-gradient(180deg,rgba(11,10,9,0),#13110F),url(assets/lava-aerial.jpg)"></div><div class="body"><div class="kicker">SEISMOSCOPES</div><h3 style="font-size:22px">How hard it moved</h3><p style="margin:0;color:var(--muted);line-height:1.5">Low-cost seismoscopes on the flanks record peak displacement and direction, filling the gaps between stations.</p></div></article>
+      <article class="src"><div class="img" style="background-image:linear-gradient(180deg,rgba(11,10,9,0),#13110F),url(assets/lava-river.jpg)"></div><div class="body"><div class="kicker" style="color:#FF7A3D">PEOPLE OF FAKO</div><h3 style="font-size:22px">What it felt like</h3><p style="margin:0;color:var(--muted);line-height:1.5">SMS, USSD, web and phone sensors, even offline. Duplicates merged, pranks rejected, trust earned over time.</p></div></article>
+    </div>
+  </section>
 
-  <script src="js/config.js?v=m3.4"></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
-  <script src="js/map.js?v=m3.4"></script>
-  <script src="js/panels.js?v=m3.4"></script>
-  <script src="js/story.js?v=m3.4"></script>
-  <script src="js/app.js?v=m3.4"></script>
+  <section class="cta" aria-label="Open the live dashboard">
+    <div class="kicker">03 · LIVE</div>
+    <h2 style="font-size:48px;font-weight:700;line-height:1.05;max-width:640px">Watch a tremor get verified, step by step.</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:12px"><a href="dashboard.html?play=1" class="btn btn-lava">Play the live event</a><a href="report.html" class="btn glass" style="color:var(--text)">Report a tremor</a></div>
+  </section>
+
+  <footer>Sismo · Simulated scenario for the Mount Cameroon hackathon · Station positions approximate · Not a real alert system.</footer>
+</main>
+
+<script>
+(() => {
+  /* ---------- hero: scroll-scrubbed calm → night eruption ---------- */
+  const story = document.getElementById('story'), vc = document.getElementById('v-calm'), ve = document.getElementById('v-erupt');
+  const texts = [...document.querySelectorAll('.stage-text>div')], rail = [...document.querySelectorAll('.rail li[data-r]')];
+  let auto = null, ps = 0, stage = -1;
+  vc.play().catch(() => {}); ve.pause();
+  document.getElementById('play').onclick = () => { auto = performance.now(); };
+  const setStage = (s) => {
+    if (s === stage) return; stage = s;
+    texts.forEach((t) => t.classList.toggle('on', +t.dataset.st === s));
+    rail.forEach((r) => { const k = +r.dataset.r; r.classList.toggle('on', k === s); r.classList.toggle('done', k < s); });
+  };
+  function hero(now) {
+    const r = story.getBoundingClientRect(), span = Math.max(1, r.height - innerHeight);
+    let p = Math.min(1, Math.max(0, -r.top / span));
+    if (auto !== null) p = Math.max(p, Math.min(1, (now - auto) / 24000));
+    ps += (p - ps) * 0.12;
+    const f = Math.min(1, Math.max(0, (ps - 0.08) / 0.07));
+    vc.style.opacity = 1 - f; ve.style.opacity = f;
+    vc.style.transform = ve.style.transform = 'scale(' + (1 + ps * 0.06) + ')';
+    if (f > 0 && ve.duration) {
+      const tgt = Math.min(ve.duration - 0.05, Math.max(0, (ps - 0.08) / 0.84 * ve.duration));
+      if (!ve.seeking && Math.abs(ve.currentTime - tgt) > 0.04) ve.currentTime = tgt;
+    }
+    if (f >= 1 && !vc.paused) vc.pause();
+    if (f < 1 && vc.paused) vc.play().catch(() => {});
+    setStage(ps < 0.12 ? 0 : ps < 0.42 ? 1 : ps < 0.72 ? 2 : 3);
+  }
+
+  /* ---------- 3D contour terrain ---------- */
+  const cv = document.getElementById('terrain');
+  const height = (u, v) => {
+    if (v * 0.9 - u * 0.5 > 0.74 || u < -0.98) return -0.02;
+    const du = u + 0.12, dv = v + 0.37, a = (du - dv) / 1.4142, b = (du + dv) / 1.4142;
+    const r = Math.sqrt(a * a / 0.5 + b * b / 0.13);
+    let h = Math.exp(-1.9 * r);
+    h += 0.1 * Math.sin(Math.atan2(b, a) * 22 + r * 6) * h * (1 - h);
+    h -= 0.07 * Math.exp(-(du * du + dv * dv) / 0.0012);
+    h += 0.22 * Math.exp(-((u + 0.3) ** 2 + (v - 0.36) ** 2) / 0.012);
+    h += 0.07 * Math.exp(-((u + 0.32) ** 2 + (v - 0.02) ** 2) / 0.002);
+    h += 0.06 * Math.exp(-((u - 0.02) ** 2 + (v - 0.18) ** 2) / 0.002);
+    h += 0.015 * (Math.sin(u * 13) + Math.cos(v * 11 + u * 3));
+    return Math.max(0.005, h);
+  };
+  const N = 72, M = 130, U = [], V = [], H = [], B = [];
+  for (let i = 0; i < M; i++) U.push(-1.2 + 2.4 * i / (M - 1));
+  for (let j = 0; j < N; j++) V.push(-1.05 + 2.1 * j / (N - 1));
+  for (let j = 0; j < N; j++) { const hr = [], br = []; for (let i = 0; i < M; i++) { const h = height(U[i], V[j]); hr.push(h); br.push(h < 0 ? 0 : Math.hypot(U[i] - 0.26, V[j] + 0.27) < 0.13 ? 8 : 1 + Math.min(6, Math.floor(h * 7))); } H.push(hr); B.push(br); }
+  let s = 11; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const bars = [];
+  [[0.19, -0.03, 46, 0.05, '#FF3B1F', 0.34], [0.12, -0.12, 36, 0.045, '#FF3B1F', 0.3], [0.21, -0.1, 24, 0.04, '#FF7A2E', 0.22], [0.25, 0.01, 20, 0.04, '#FF7A2E', 0.2], [0.52, -0.5, 16, 0.04, '#FF7A2E', 0.18], [0.44, 0.31, 14, 0.04, '#FFB020', 0.12], [0.64, 0.43, 9, 0.035, '#FFB020', 0.1], [0.0, 0.7, 8, 0.03, '#FFE08A', 0.06]]
+    .forEach((c) => { for (let k = 0; k < c[2]; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * c[3], u = c[0] + Math.cos(a) * r, v = c[1] + Math.sin(a) * r * 0.8; bars.push({ u, v, h: height(u, v), len: c[5] * (0.25 + 0.75 * rnd()) * (1 - r / c[3] * 0.5), col: c[4], ph: rnd() * 6 }); } });
+  const stations = [['EKT', 0.5, -0.46], ['ESU', -0.375, -0.68], ['IDE', -0.82, -0.6], ['BOJ', 0.075, 0.57], ['MAL', 0.75, 0.07], ['BAK', -0.525, 0.07]];
+  const towns = [['Buea', 0.16, -0.06], ['Limbe', 0.0, 0.75], ['Tiko', 0.64, 0.44], ['Mutengene', 0.44, 0.31], ['Ekona', 0.53, -0.52], ['Idenau', -0.84, -0.62]];
+  let yaw = -0.2, ptr = 0, lastMove = -1e9, t0 = performance.now(), seen = false;
+  cv.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); ptr = ((e.clientX - r.left) / r.width - 0.5) * 0.9; lastMove = performance.now(); });
+  new IntersectionObserver((es) => { if (es[0].isIntersecting && !seen) { seen = true; t0 = performance.now(); } }).observe(cv);
+  function terrain(now) {
+    const W = cv.clientWidth, Hc = cv.clientHeight; if (!W || !Hc) return;
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hc * dpr); }
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const t = now - t0, target = now - lastMove < 2500 ? ptr : -0.12 + 0.3 * Math.sin(t / 7000);
+    yaw += (target - yaw) * 0.04;
+    const cs = Math.cos(yaw), sn = Math.sin(yaw), S = Math.min(W * 0.52, Hc * 1.05);
+    const P = (u, v, h) => { const x2 = u * cs - v * sn, z2 = u * sn + v * cs; return [W / 2 + x2 * S, Hc * 0.58 + z2 * S * 0.36 - h * S * 0.55, z2]; };
+    ctx.fillStyle = '#0B0A09'; ctx.fillRect(0, 0, W, Hc);
+    const sp = P(-0.12, -0.37, 0.6), g = ctx.createRadialGradient(sp[0], sp[1], 0, sp[0], sp[1], S * 0.8);
+    g.addColorStop(0, 'rgba(255,90,31,0.22)'); g.addColorStop(1, 'rgba(255,90,31,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hc);
+    const hot = 'rgba(255,' + Math.round(90 + 60 * (0.5 + 0.5 * Math.sin(t / 260))) + ',31,1)';
+    const cols = ['rgba(56,189,248,0.45)', '#3A3029', '#4F3A2B', '#6E442B', '#9A4E2A', '#CF5A26', '#FF7A3D', '#FFB070', hot];
+    for (let j = 0; j < N; j++) {
+      const pts = []; for (let i = 0; i < M; i++) pts.push(P(U[i], V[j], H[j][i]));
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < M; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.lineTo(pts[M - 1][0], Hc); ctx.lineTo(pts[0][0], Hc); ctx.closePath(); ctx.fillStyle = '#0B0A09'; ctx.fill();
+      ctx.globalAlpha = 0.35 + 0.65 * (j / (N - 1)); ctx.lineWidth = 1.1;
+      let k0 = B[j][0]; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < M; i++) { ctx.lineTo(pts[i][0], pts[i][1]); if (B[j][i] !== k0 || i === M - 1) { ctx.strokeStyle = cols[k0]; ctx.stroke(); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); k0 = B[j][i]; } }
+    }
+    ctx.globalAlpha = 1;
+    const ep = P(0.26, -0.27, height(0.26, -0.27));
+    ctx.setLineDash([4, 6]); ctx.lineDashOffset = -t / 40; ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+    stations.forEach((st) => { const p = P(st[1], st[2], height(st[1], st[2])); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(ep[0], ep[1]); ctx.stroke(); });
+    ctx.setLineDash([]);
+    for (let k = 0; k < 3; k++) {
+      const ph = ((t / 2600) + k / 3) % 1, rr = 0.02 + ph * 0.2;
+      ctx.strokeStyle = 'rgba(255,90,31,' + (1 - ph).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let a = 0; a <= 48; a++) { const an = a / 48 * 6.283, u = 0.26 + Math.cos(an) * rr, v = -0.27 + Math.sin(an) * rr, p = P(u, v, height(u, v)); a ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      ctx.stroke();
+    }
+    ctx.shadowColor = '#FF5A1F'; ctx.shadowBlur = 18; ctx.fillStyle = '#FF5A1F'; ctx.beginPath(); ctx.arc(ep[0], ep[1], 5, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
+    const e = 1 - Math.pow(1 - Math.min(1, t / 2200), 3);
+    ctx.lineCap = 'round';
+    bars.map((b) => ({ b, p: P(b.u, b.v, b.h) })).sort((x, y) => x.p[2] - y.p[2]).forEach(({ b, p }) => {
+      const tp = P(b.u, b.v, b.h + b.len * e * (0.92 + 0.08 * Math.sin(t / 500 + b.ph)));
+      ctx.strokeStyle = b.col; ctx.lineWidth = 2.4; ctx.shadowColor = b.col; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(tp[0], tp[1]); ctx.stroke();
+    });
+    ctx.shadowBlur = 0; ctx.lineCap = 'butt';
+    stations.forEach((st) => {
+      const p = P(st[1], st[2], height(st[1], st[2])), top = p[1] - 38;
+      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], top); ctx.stroke();
+      ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.moveTo(p[0], top - 7); ctx.lineTo(p[0] + 6, top); ctx.lineTo(p[0], top + 7); ctx.lineTo(p[0] - 6, top); ctx.closePath(); ctx.fill();
+      ctx.font = '500 11px JetBrains Mono, monospace'; ctx.fillStyle = '#D6F1FD'; ctx.fillText(st[0], p[0] + 10, top + 4);
+    });
+    ctx.font = '600 13px Inter, sans-serif';
+    towns.forEach((tw) => { const p = P(tw[1], tw[2], height(tw[1], tw[2])); ctx.fillStyle = '#F2EDE6'; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 6.283); ctx.fill(); const w = ctx.measureText(tw[0]).width; ctx.fillStyle = 'rgba(11,10,9,0.7)'; ctx.fillRect(p[0] + 6, p[1] + 4, w + 10, 20); ctx.fillStyle = '#F2EDE6'; ctx.fillText(tw[0], p[0] + 11, p[1] + 18); });
+    const sm = P(-0.12, -0.37, height(-0.12, -0.37));
+    ctx.fillStyle = '#FFD27A'; ctx.font = '600 12px Inter, sans-serif'; ctx.fillText('FAKO SUMMIT · 4,095 m', sm[0] - 64, sm[1] - 16);
+  }
+
+  const loop = (now) => { try { hero(now); } catch (e) {} try { terrain(now); } catch (e) {} requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
