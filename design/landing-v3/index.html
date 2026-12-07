@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sismo · Mount Cameroon multi-source monitoring</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.18/800.css">
+<style>
+:root{
+  --bg:#1b1a17;--bg1:#262521;--bg2:#34322c;--ink:#f2f0ea;--mute:#8d8a80;--dim:#5d5a52;
+  --y:#ece93a;--lime:#e9f27a;--gold:#d6aa48;--red:#ff4a24;--line:rgba(255,255,255,.09);
+  --f:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --pad:clamp(18px,3.2vw,40px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.k{font-size:10.5px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--mute)}
+.k b{color:var(--y);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:15px 22px;font-size:13px;font-weight:600;letter-spacing:.04em;background:var(--y);color:#141311;transition:transform .2s}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+.sim{display:inline-block;padding:4px 8px;border:1px solid rgba(236,233,58,.45);color:var(--y);font-size:9.5px;font-weight:600;letter-spacing:.2em}
+
+/* ---------- top bar ---------- */
+.top{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:20px var(--pad);transition:background .35s,padding .35s}
+.top.solid{background:rgba(27,26,23,.94);padding-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:800;letter-spacing:.34em}
+.logo svg{width:26px}
+.top nav{display:flex;gap:30px;font-size:13px;font-weight:600;color:#d8d4c8}
+.top nav a:hover{color:var(--ink)}
+.top .btn{padding:11px 16px;font-size:12px}
+
+/* ---------- hero ---------- */
+#story{position:relative;height:320vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:#0b0a09}
+#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;will-change:opacity,transform;transform:translateZ(0)}
+#v-erupt{opacity:0}
+.shade{position:absolute;inset:0;pointer-events:none}
+.hero-in{position:absolute;inset:0;padding:110px var(--pad) clamp(26px,5vh,48px);display:flex;align-items:flex-end;justify-content:space-between;gap:40px}
+.stage-text{flex:1;max-width:720px;position:relative;min-height:330px}
+.stage-text>div{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:18px;opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.stage-text>div.on{opacity:1;transform:none;pointer-events:auto}
+.stage-text h1{font-size:clamp(48px,8vw,112px);font-weight:800;line-height:.92;letter-spacing:-.04em}
+.stage-text h2{font-size:clamp(34px,5.2vw,72px);font-weight:800;line-height:.98;letter-spacing:-.035em}
+.stage-text p{font-size:clamp(15px,1.3vw,18px);line-height:1.55;color:#e6e1d6;max-width:520px}
+.time{font-size:12px;font-weight:600;letter-spacing:.18em;color:var(--y)}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tags span{font-size:12.5px;padding:8px 12px;background:rgba(14,13,11,.78);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.verdict{display:flex;align-items:center;gap:22px;padding:22px;background:rgba(14,13,11,.86);box-shadow:inset 0 0 0 1px rgba(236,233,58,.3);max-width:520px}
+.verdict .n{font-size:64px;font-weight:600;letter-spacing:-.03em;line-height:.9}
+.verdict .n u{text-decoration:none;font-size:.36em;color:var(--y)}
+.rail{list-style:none;display:flex;flex-direction:column;gap:14px;min-width:190px}
+.rail li{display:grid;grid-template-columns:24px 1fr;align-items:center;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:rgba(242,240,234,.5);padding-left:14px;border-left:2px solid rgba(255,255,255,.18);transition:color .3s,border-color .3s}
+.rail li span{font-size:10px;opacity:.7}
+.rail li.done{color:rgba(242,240,234,.75)}
+.rail li.on{color:var(--ink);border-color:var(--y)}
+.cue{font-size:10px;letter-spacing:.24em;color:#cfcabd;margin-top:6px;animation:cue 2s ease-in-out infinite}
+@keyframes cue{50%{transform:translateY(5px);opacity:.5}}
+
+/* ---------- how it works (3D) ---------- */
+#how{position:relative;height:460vh;background:var(--bg1)}
+.how-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(110% 90% at 62% 55%,var(--bg2) 0%,var(--bg1) 55%,#1b1a17 100%)}
+.bgword{position:absolute;right:-1vw;top:12vh;font-size:clamp(90px,17vw,300px);font-weight:800;letter-spacing:-.04em;line-height:.8;color:rgba(255,255,255,.035);pointer-events:none;user-select:none}
+#c3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+#l3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.f3-lbl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;transition:opacity .4s}
+.f3-town{transform:translate(-50%,10px);font-size:10.5px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.f3-town.big{font-size:12px;color:#e9c46a}
+.f3-peak{font-size:10px;letter-spacing:.18em;color:#cfc9b8;text-transform:uppercase;text-shadow:0 1px 6px #000}
+.f3-peak b{display:block;color:var(--ink);font-size:13px;letter-spacing:.06em}
+.f3-st{transform:translate(-4px,-150%);font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--gold);display:flex;align-items:center;gap:5px;text-shadow:0 1px 4px #000}
+.f3-st i{width:7px;height:7px;background:var(--gold);display:block}
+.f3-st.sc i{border-radius:50%;width:6px;height:6px}
+.f3-st.off{color:var(--dim)} .f3-st.off i{background:var(--dim)}
+.f3-st.hot{color:var(--y)} .f3-st.hot i{background:var(--y);box-shadow:0 0 12px var(--y)}
+.how-copy{position:absolute;left:var(--pad);text-shadow:0 2px 18px rgba(27,26,23,.9);top:0;bottom:0;width:min(30%,420px);display:flex;flex-direction:column;justify-content:center;z-index:2}
+.how-copy .k{margin-bottom:26px}
+.steps{position:relative;min-height:330px}
+.step{position:absolute;inset:0 0 auto 0;opacity:0;transform:translateY(14px);transition:opacity .55s,transform .55s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.step.on{opacity:1;transform:none}
+.step .no{font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--mute);margin-bottom:14px}
+.step .no b{color:var(--ink)}
+.step h2{font-size:clamp(28px,3vw,44px);font-weight:800;line-height:1.02;letter-spacing:-.03em}
+.step p{font-size:14.5px;line-height:1.6;color:#cfcabd;margin-top:14px;max-width:360px}
+.step .stat{margin-top:26px}
+.step .stat .v{font-size:clamp(34px,3.4vw,50px);font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.step .stat .v u{text-decoration:none;font-size:.45em;color:var(--y);margin-left:4px}
+.step .stat .l{font-size:9.5px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.ticks{position:absolute;left:var(--pad);bottom:clamp(22px,4vh,38px);display:grid;grid-template-columns:repeat(4,minmax(0,92px));gap:6px;z-index:2}
+.ticks i{display:block;height:2px;background:rgba(255,255,255,.14);position:relative;overflow:hidden}
+.ticks i::after{content:"";position:absolute;inset:0;background:var(--y);transform:scaleX(var(--f,0));transform-origin:left}
+.trust{position:absolute;right:var(--pad);bottom:clamp(22px,4vh,38px);width:270px;z-index:2;padding:18px 18px 16px;background:rgba(20,19,17,.82);box-shadow:inset 0 0 0 1px var(--line)}
+.trust .top2{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.trust .tot{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums}
+.trust .tot u{text-decoration:none;font-size:.45em;color:var(--y)}
+.tb{margin-top:10px}
+.tb .r{display:flex;justify-content:space-between;font-size:11.5px;color:#d8d4c8;margin-bottom:5px}
+.tb .r b{font-weight:600;font-variant-numeric:tabular-nums}.tb .r b u{text-decoration:none;color:var(--mute);font-weight:400}
+.tb .t{height:3px;background:#2e2c27}.tb .t i{display:block;height:100%;background:var(--y);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.fade3{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(32,31,27,.96) 0%,rgba(32,31,27,.82) 24%,rgba(32,31,27,0) 46%)}
+.foot3{position:absolute;right:var(--pad);top:clamp(76px,11vh,96px);font-size:9.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;z-index:2}
+
+/* ---------- sources ---------- */
+.wrap{max-width:1360px;margin:0 auto;padding:0 var(--pad)}
+#sources{padding:clamp(80px,12vh,140px) 0 40px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:44px}
+.head h2{font-size:clamp(34px,4.6vw,64px);font-weight:800;letter-spacing:-.035em;line-height:.98;max-width:720px;margin-top:14px}
+.head p{max-width:380px;font-size:15px;line-height:1.6;color:#cfcabd}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--line)}
+.card{background:var(--bg);display:flex;flex-direction:column}
+.card .img{aspect-ratio:16/10;background-size:cover;background-position:center;filter:saturate(.85) contrast(1.05)}
+.card .b{padding:26px 24px 30px;display:flex;flex-direction:column;gap:12px;flex:1}
+.card .n{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.card .n u{text-decoration:none;font-size:.4em;color:var(--y);margin-left:4px}
+.card h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.card p{font-size:14px;line-height:1.6;color:#bdb8ab}
+
+/* ---------- CTA ---------- */
+.cta{position:relative;margin:80px 0 60px;min-height:440px;display:flex;flex-direction:column;justify-content:flex-end;gap:22px;padding:clamp(28px,5vw,64px);overflow:hidden;background:linear-gradient(90deg,rgba(20,19,17,.96) 30%,rgba(20,19,17,.35)),url(assets/lava-river.jpg) center/cover}
+.cta h2{font-size:clamp(34px,5vw,72px);font-weight:800;letter-spacing:-.035em;line-height:.98;max-width:720px}
+.cta .row{display:flex;flex-wrap:wrap;gap:12px}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;font-size:11.5px;color:var(--mute);display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+/* ---------- tablet ---------- */
+@media (max-width:1100px){
+  .top nav{display:none}
+  .rail{display:none}
+  .how-copy{width:min(36%,380px)}
+  .trust{width:230px}
+  .cards{grid-template-columns:1fr 1fr}
+  .cards .card:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}
+  .cards .card:last-child .img{aspect-ratio:auto;min-height:100%}
+}
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  .top{padding:14px 18px}
+  .top .btn span{display:none}
+  .logo{font-size:12px;letter-spacing:.28em}
+  .hero-in{padding:90px 18px calc(24px + env(safe-area-inset-bottom));align-items:flex-end}
+  .stage-text{min-height:62vh}
+  .verdict{flex-direction:column;align-items:flex-start;gap:12px;padding:18px}
+  .verdict .n{font-size:52px}
+  #how{height:440vh}
+  #c3d,#l3d{left:0;width:100%;top:56px;height:52%;bottom:auto}
+  .bgword{top:8vh}
+  .how-copy{left:0;right:0;width:auto;top:auto;bottom:0;height:calc(48% - 56px);padding:18px 18px calc(54px + env(safe-area-inset-bottom));justify-content:flex-start;background:linear-gradient(180deg,rgba(27,26,23,0),var(--bg) 18%)}
+  .how-copy .k{margin-bottom:12px}
+  .steps{min-height:0;flex:1}
+  .step h2{font-size:27px}
+  .step p{font-size:13.5px;margin-top:8px}
+  .step .stat{margin-top:12px}.step .stat .v{font-size:30px}
+  .trust{display:none}
+  .fade3{background:none}
+  .fade3{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(32,31,27,.96) 0%,rgba(32,31,27,.82) 24%,rgba(32,31,27,0) 46%)}
+.foot3{top:64px;left:18px;right:auto}
+  .ticks{left:18px;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,1fr)}
+  .cards{grid-template-columns:1fr}
+  .cards .card:last-child{display:flex}
+  .cards .card:last-child .img{aspect-ratio:16/10}
+  .cta{min-height:380px;margin:50px 0 40px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="logo" href="#"><svg viewBox="0 0 32 22" fill="none"><path d="M1 21 11 3l4 6 3-4 13 16Z" stroke="#ece93a" stroke-width="2" stroke-linejoin="round"/></svg>SISMO</a>
+  <nav><a href="#how">How it works</a><a href="#sources">Sources</a><a href="report.html">Report a tremor</a></nav>
+  <a class="btn" href="dashboard.html">Open dashboard<span>&nbsp;→</span></a>
+</header>
+
+<!-- HERO -->
+<section id="story" aria-label="Mount Cameroon, from calm to eruption, driven by scrolling">
+  <div id="stage">
+    <video id="v-calm" src="assets/fako-calm.mp4" poster="assets/fako-poster.jpg" muted playsinline loop preload="auto" aria-hidden="true"></video>
+    <video id="v-erupt" src="assets/fako-erupt-night.mp4" muted playsinline preload="auto" aria-hidden="true"></video>
+    <div class="shade" style="background:linear-gradient(180deg,rgba(8,7,6,.6) 0%,rgba(8,7,6,0) 24%,rgba(8,7,6,0) 46%,rgba(8,7,6,.88) 90%,#1b1a17 100%)"></div>
+    <div class="shade" style="background:linear-gradient(90deg,rgba(8,7,6,.66) 0%,rgba(8,7,6,0) 58%)"></div>
+    <div class="hero-in">
+      <div class="stage-text">
+        <div data-st="0" class="on">
+          <span class="sim" style="align-self:flex-start">SIMULATION · NOT A REAL ALERT</span>
+          <h1>Active,<br>but friendly.</h1>
+          <p>Mount Cameroon sleeps most days. When it stirs, Sismo turns seismic stations, seismoscopes and the people of Fako into one verified picture, in minutes.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px"><button id="play" class="btn">Watch it wake up</button><a href="dashboard.html" class="btn ghost">Open live dashboard</a></div>
+        </div>
+        <div data-st="1">
+          <span class="time">02:14:07 WAT</span>
+          <h2>The ground shakes<br>under Buea.</h2>
+          <div class="tags"><span>P-wave picked at EKT</span><span>5 stations agree in 1.8 s</span><span>Seismoscopes swing in Buea and Molyko</span></div>
+        </div>
+        <div data-st="2">
+          <span class="time">02:14:31 → 02:16:05</span>
+          <h2>The people of Fako tell us what they felt.</h2>
+          <div class="tags"><span>SMS · USSD · web</span><span>Duplicates merged</span><span>Pranks rejected</span></div>
+        </div>
+        <div data-st="3">
+          <div class="verdict">
+            <div class="n">96<u>/100</u></div>
+            <div><span class="sim">CONFIRMED</span><h2 style="font-size:26px;letter-spacing:-.02em;margin-top:10px">Real event, not noise.</h2><p style="font-size:14px;margin-top:4px">A human approves every public alert.</p></div>
+          </div>
+          <a href="#how" class="btn" style="align-self:flex-start">See how it's verified ↓</a>
+        </div>
+      </div>
+      <ol class="rail" aria-label="Story progress">
+        <li data-r="0"><span>01</span>Calm</li>
+        <li data-r="1"><span>02</span>Tremor</li>
+        <li data-r="2"><span>03</span>People report</li>
+        <li data-r="3"><span>04</span>Verified</li>
+        <li class="cue" style="border:0">SCROLL ↓</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how" aria-label="How Sismo verifies an event, shown on a 3D model of Mount Cameroon">
+  <div class="how-stage">
+    <div class="bgword">FAKO</div>
+    <canvas id="c3d" role="img" aria-label="3D model of Mount Cameroon showing stations, seismoscopes, citizen reports and the located epicenter"></canvas>
+    <div id="l3d"></div>
+    <div class="fade3"></div>
+    <div class="foot3">Illustration · positions approximate · simulated</div>
+
+    <div class="how-copy">
+      <div class="k"><b>01</b> &nbsp;·&nbsp; How it works</div>
+      <div class="steps">
+        <div class="step on" data-s="0"><div class="no"><b>00</b> / 04</div><h2>Three sources.<br>One verified event.</h2><p>Scroll to watch Sismo verify a tremor under Buea, one source at a time.</p><div class="stat"><div class="v">3<u>sources</u></div><div class="l">Stations · Seismoscopes · People</div></div></div>
+        <div class="step" data-s="1"><div class="no"><b>01</b> / 04</div><h2>Stations locate it.</h2><p>Seismic stations around the mountain pick the first wave. Their arrival times tell us where it started.</p><div class="stat"><div class="v">1.8<u>s</u></div><div class="l">5 stations agree · BAK offline</div></div></div>
+        <div class="step" data-s="2"><div class="no"><b>02</b> / 04</div><h2>Seismoscopes confirm it.</h2><p>Low-cost seismoscopes in town fill the gaps between stations. Limbe stays silent, which is expected that far away.</p><div class="stat"><div class="v">3<u>/4</u></div><div class="l">Seismoscopes triggered</div></div></div>
+        <div class="step" data-s="3"><div class="no"><b>03</b> / 04</div><h2>People tell us how it felt.</h2><p>Every column is a resident who reported shaking by SMS, USSD or web. Taller and redder means stronger. Pranks are caught and greyed out.</p><div class="stat"><div class="v">36<u>reports</u></div><div class="l">7 quarters · 5 pranks rejected</div></div></div>
+        <div class="step" data-s="4"><div class="no"><b>04</b> / 04</div><h2>One verified event.</h2><p>Sismo combines everything, locates the epicenter and explains every point of its score. An analyst approves before anyone is alerted.</p><div class="stat"><div class="v">96<u>/100</u></div><div class="l">Confidence · zone ±2.1 km</div></div></div>
+      </div>
+    </div>
+
+    <div class="ticks" id="ticks"><i></i><i></i><i></i><i></i></div>
+
+    <div class="trust">
+      <div class="top2"><span class="k">Why we trust it</span><span class="tot" id="tot">0<u>/100</u></span></div>
+      <div class="tb"><div class="r"><span>Instruments</span><b><span id="b0">0</span><u> / 40</u></b></div><div class="t"><i id="i0"></i></div></div>
+      <div class="tb"><div class="r"><span>Seismoscopes</span><b><span id="b1">0</span><u> / 20</u></b></div><div class="t"><i id="i1"></i></div></div>
+      <div class="tb"><div class="r"><span>Citizen reports</span><b><span id="b2">0</span><u> / 30</u></b></div><div class="t"><i id="i2"></i></div></div>
+      <div class="tb"><div class="r"><span>Coherence</span><b><span id="b3">0</span><u> / 10</u></b></div><div class="t"><i id="i3"></i></div></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <section id="sources" aria-label="The three data sources">
+    <div class="head">
+      <div><div class="k"><b>02</b> &nbsp;·&nbsp; The sources</div><h2>Every eye on the mountain, connected.</h2></div>
+      <p>No single source is trusted alone. Sismo only raises confidence when independent sources agree.</p>
+    </div>
+    <div class="cards">
+      <article class="card"><div class="img" style="background-image:url(assets/crater.jpg)"></div><div class="b"><div class="k">Seismic stations</div><div class="n">40<u>pts max</u></div><h3>Where it started</h3><p>Arrival times across the network locate the epicenter, with an honest uncertainty zone that widens when a station is down.</p></div></article>
+      <article class="card"><div class="img" style="background-image:url(assets/lava-aerial.jpg)"></div><div class="b"><div class="k">Seismoscopes</div><div class="n">20<u>pts max</u></div><h3>How hard it moved</h3><p>Low-cost instruments in towns record peak shaking and direction, filling the gaps between stations.</p></div></article>
+      <article class="card"><div class="img" style="background-image:url(assets/lava-river.jpg)"></div><div class="b"><div class="k">People of Fako</div><div class="n">30<u>pts max</u></div><h3>What it felt like</h3><p>SMS, USSD, web and phone sensors, even offline. Duplicates merged, pranks rejected, trust earned over time. Phone numbers are never stored.</p></div></article>
+    </div>
+  </section>
+
+  <section class="cta" aria-label="Open the live dashboard">
+    <div class="k"><b>03</b> &nbsp;·&nbsp; Live</div>
+    <h2>Watch a tremor get verified, step by step.</h2>
+    <div class="row"><a href="dashboard.html?play=1" class="btn">Play the live event →</a><a href="report.html" class="btn ghost">Report a tremor</a></div>
+  </section>
+
+  <footer><span>Sismo · Mount Cameroon multi-source monitoring</span><span>Simulated scenario · station positions approximate · not a real alert system</span></footer>
+</main>
+
+<script>
+/* ---------- top bar ---------- */
+const topBar=document.getElementById('top');
+/* ---------- hero: scroll-scrubbed calm → night eruption ---------- */
+(()=>{
+  const story=document.getElementById('story'),vc=document.getElementById('v-calm'),ve=document.getElementById('v-erupt');
+  const texts=[...document.querySelectorAll('.stage-text>div')],rail=[...document.querySelectorAll('.rail li[data-r]')];
+  let auto=null,ps=0,stage=-1,lastF=-1,lastZ=-1;
+  vc.play().catch(()=>{});ve.pause();
+  document.getElementById('play').onclick=()=>{auto=performance.now();};
+  const setStage=s=>{if(s===stage)return;stage=s;texts.forEach(t=>t.classList.toggle('on',+t.dataset.st===s));rail.forEach(r=>{const k=+r.dataset.r;r.classList.toggle('on',k===s);r.classList.toggle('done',k<s);});};
+  function hero(now){
+    topBar.classList.toggle('solid',scrollY>story.offsetHeight-innerHeight-10);
+    const r=story.getBoundingClientRect();
+    if(r.bottom<0&&auto===null){if(!vc.paused)vc.pause();return;}
+    const span=Math.max(1,r.height-innerHeight);
+    let p=Math.min(1,Math.max(0,-r.top/span));
+    if(auto!==null){p=Math.max(p,Math.min(1,(now-auto)/24000));if(p>=1)auto=null;}
+    ps+=(p-ps)*.12;
+    const f=Math.min(1,Math.max(0,(ps-.08)/.07));
+    if(Math.abs(f-lastF)>.002){vc.style.opacity=1-f;ve.style.opacity=f;lastF=f;}
+    const z=1+ps*.06;
+    if(Math.abs(z-lastZ)>.0005){vc.style.transform=ve.style.transform='translateZ(0) scale('+z.toFixed(4)+')';lastZ=z;}
+    if(f>0&&ve.duration){const tgt=Math.round(Math.min(ve.duration-.07,Math.max(0,(ps-.08)/.84*ve.duration))*15)/15;if(!ve.seeking&&Math.abs(ve.currentTime-tgt)>.05){if(ve.fastSeek)ve.fastSeek(tgt);else ve.currentTime=tgt;}}
+    if(f>=1&&!vc.paused)vc.pause();
+    if(f<1&&vc.paused)vc.play().catch(()=>{});
+    setStage(ps<.12?0:ps<.42?1:ps<.72?2:3);
+  }
+  const loop=now=>{try{hero(now);}catch(e){}requestAnimationFrame(loop);};
+  requestAnimationFrame(loop);
+})();
+</script>
+
+<script type="module">
+import { createFako } from './js/fako3d.js';
+const how=document.getElementById('how'),steps=[...document.querySelectorAll('.step')],ticks=[...document.querySelectorAll('#ticks i')];
+const SC=[[0,0,0,0],[32,0,0,7],[34,18,0,7],[36,18,27,7],[38,18,30,10]],MX=[40,20,30,10];
+let fako=null,cur=-1;
+function setUI(s){
+  if(s===cur)return;cur=s;
+  steps.forEach(e=>e.classList.toggle('on',+e.dataset.s===s));
+  const v=SC[s];v.forEach((x,k)=>{document.getElementById('b'+k).textContent=x;document.getElementById('i'+k).style.width=(x/MX[k]*100)+'%';});
+  document.getElementById('tot').innerHTML=v.reduce((a,b)=>a+b,0)+'<u>/100</u>';
+  if(fako)fako.setStep(s);
+}
+function onScroll(){
+  const r=how.getBoundingClientRect(),span=Math.max(1,r.height-innerHeight);
+  const p=Math.min(1,Math.max(0,-r.top/span));
+  const s=p<.1?0:p<.32?1:p<.54?2:p<.76?3:4;
+  ticks.forEach((t,k)=>t.style.setProperty('--f',Math.min(1,Math.max(0,(p-.1-k*.22)/.22)).toFixed(3)));
+  setUI(s);
+}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);
+onScroll();
+try{fako=await createFako(document.getElementById('c3d'),document.getElementById('l3d'),{shift:()=>innerWidth>1100?.17:innerWidth>760?.2:0});fako.setStep(Math.max(0,cur));}
+catch(e){console.warn('3D unavailable',e);}
+</script>
+</body>
+</html>
