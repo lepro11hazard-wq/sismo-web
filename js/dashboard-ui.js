@@ -381,10 +381,10 @@ function reportsTab() {
   const rows = list.sort((a, b) => (rank[a.status] - rank[b.status]) || ((b.mmi || 0) - (a.mmi || 0))).map(r => {
     const col = counted(r) ? mmiColor(r.mmi) : REJECTED_COL;
     const pill = { accepted: ['ok', 'OK'], rejected: ['bad', 'REJECTED'], merged: ['', 'MERGED'], flagged: ['', 'FLAGGED'], pending: ['', 'PENDING'] }[r.status] || ['', r.status];
-    const note = r.reason || `${String(r.source).toUpperCase()} · phone hash ··${String(r.phone_hash || '').slice(-4)}`;
+    const note = (r.reason || `${String(r.source).toUpperCase()} · phone hash ··${String(r.phone_hash || '').slice(-4)}`) + (r.simulated ? ' · SIMULATED' : '');
     return `<div class="row"><div><span class="sw" style="background:${hex(col)}"></span>${esc(r.quarter || '—')}<div class="m">${esc(note)}</div></div><span class="m">${r.mmi ? roman(r.mmi) : '—'}</span><span class="pill ${pill[0]}">${pill[1]}</span></div>`;
   }).join('');
-  return `<div class="sec"><h3>Citizen reports · ${ok} accepted · ${bad} rejected${D.sim && list.length ? ' <span class="sim">SIMULATED</span>' : ''}</h3>${rows || '<p class="empty">No reports yet.</p>'}</div>`;
+  return `<div class="sec"><h3>Citizen reports · ${ok} accepted · ${bad} rejected${list.length && list.every(r => r.simulated) ? ' <span class="sim">SIMULATED</span>' : ''}</h3>${rows || '<p class="empty">No reports yet.</p>'}</div>`;
 }
 function sensorsTab() {
   const picked = new Set(D.picks.map(p => p.station_code));
@@ -429,7 +429,8 @@ function renderDrawer() {
 let queued = false;
 function refresh() {
   if (queued) return; queued = true;
-  requestAnimationFrame(() => { queued = false; syncScene(); renderStats(); renderUI(); renderDrawer(); updateCallout(); });
+  const run = () => { if (!queued) return; queued = false; syncScene(); renderStats(); renderUI(); renderDrawer(); updateCallout(); };
+  requestAnimationFrame(run); setTimeout(run, 250); // the timer keeps numbers current in a background tab (no rAF there)
 }
 
 /* ---------- two-tone WebAudio beep for the analyst notification ---------- */
