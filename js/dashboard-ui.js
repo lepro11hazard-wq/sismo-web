@@ -347,7 +347,8 @@ async function approve() {
   }
   refresh();
 }
-const approvedNote = e => `Approved by ${e.approved_by || 'analyst'} at ${new Date(e.approved_ms).toISOString().slice(11, 16)} UTC. No SMS is sent yet.`;
+const approvedNote = e => `Approved by ${esc(e.approved_by || 'analyst')} at ${new Date(e.approved_ms).toISOString().slice(11, 16)} UTC.`
+  + (e.alert_sms ? `<br><span class="sim">SANDBOX</span> Alert SMS: ${esc(e.alert_sms.replace(/^SANDBOX · /, ''))}` : '');
 
 const STATE_LABEL = { candidate: 'CANDIDATE', probable: 'PROBABLE', confirmed: 'CONFIRMED', unverified_crowd: 'UNVERIFIED CROWD', noise: 'NOISE' };
 function eventTab() {
@@ -358,7 +359,7 @@ function eventTab() {
       <p>Shaking up to <b>intensity ${roman(r.maxMmi)}</b> reported from ${r.quarters.length} quarters: ${esc(r.quarters.slice(0, 6).join(', '))}${r.quarters.length > 6 ? '…' : ''}. ${r.damage ? `<b>${r.damage} damage reports.</b>` : 'No damage reported so far.'}</p>
       ${(e.evidence_issues || [])[0] ? `<p>Open question: ${esc(e.evidence_issues[0].text)}.</p>` : ''}</div>` : '<p class="empty">The brief appears once Sismo has located a probable or confirmed event.</p>';
     return `<div class="sec"><h3>Responder brief${sim}</h3>${brief}</div>
-      <div class="sec"><h3>Public alert</h3><button class="cta" disabled>${al === 'pending_approval' ? 'Waiting for analyst approval' : al === 'approved' ? 'Alert approved by analyst' : 'Not ready'}</button><p class="note">${al === 'approved' ? esc(approvedNote(e)) + '<br>' : ''}Sismo never sends a public alert on its own. An analyst must approve it first.</p></div>`;
+      <div class="sec"><h3>Public alert</h3><button class="cta" disabled>${al === 'pending_approval' ? 'Waiting for analyst approval' : al === 'approved' ? 'Alert approved by analyst' : 'Not ready'}</button><p class="note">${al === 'approved' ? approvedNote(e) + '<br>' : ''}Sismo never sends a public alert on its own. An analyst must approve it first.</p></div>`;
   }
   const b = e?.breakdown || {};
   const head = e ? `${e.confidence}<u>/100</u><span class="state">${STATE_LABEL[e.state] || esc(String(e.state).toUpperCase())}</span>`
@@ -373,7 +374,7 @@ function eventTab() {
     <ul class="why">${why}</ul></div>
     <div class="sec"><h3>Gaps &amp; conflicts</h3><ul class="gap">${gaps || `<li class="empty" style="border:0">${e ? 'None found.' : 'Nothing yet.'}</li>`}</ul></div>
     <div class="sec"><button class="cta" id="approveBtn" ${al === 'pending_approval' && !approveMsg.startsWith('Sending') ? '' : 'disabled'}>${al === 'pending_approval' ? 'Approve public alert' : al === 'approved' ? 'Alert approved by analyst' : 'Approval opens at notification'}</button>
-    <p class="note">${approveMsg ? esc(approveMsg) + '<br>' : ''}${al === 'approved' ? esc(approvedNote(e)) + '<br>' : ''}Human-approved only. Nothing is sent automatically.</p></div>`;
+    <p class="note">${approveMsg ? esc(approveMsg) + '<br>' : ''}${al === 'approved' ? approvedNote(e) + '<br>' : ''}Human-approved only. Nothing is sent automatically.</p></div>`;
 }
 function reportsTab() {
   const list = [...D.reports.values()], ok = list.filter(r => r.status === 'accepted').length, bad = list.filter(r => r.status === 'rejected').length;
