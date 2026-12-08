@@ -33,12 +33,15 @@ export async function createFako(canvas, labelLayer, { base = '', shift = () => 
   const target = new THREE.Vector3();
 
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = base + src; });
-  const [demImg, relImg] = await Promise.all([load('assets/terrain/dem.png'), load('assets/terrain/relief.jpg')]);
-  const cv = document.createElement('canvas'); cv.width = demImg.width; cv.height = demImg.height;
-  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(demImg, 0, 0);
-  const px = cx.getImageData(0, 0, cv.width, cv.height).data;
-  const GW = cv.width, GH = cv.height, HM = new Float32Array(GW * GH);
-  for (let i = 0; i < GW * GH; i++) HM[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 1000 * EX;
+  // heights from dem.bin (Uint16 metres, 520x450, north row first), read with fetch, not a canvas,
+  // so browser anti-fingerprinting noise cannot change them
+  const loadBin = src => fetch(base + src).then(r => { if (!r.ok) throw new Error(`${src}: HTTP ${r.status}`); return r.arrayBuffer(); });
+  const [demBuf, relImg] = await Promise.all([loadBin('assets/terrain/dem.bin'), load('assets/terrain/relief.jpg')]);
+  const GW = 520, GH = 450, M = new Uint16Array(demBuf), HM = new Float32Array(GW * GH);
+  if (M.length !== GW * GH) throw new Error(`dem.bin has ${M.length} heights, expected ${GW * GH}`);
+  for (let i = 0; i < GW * GH; i++) HM[i] = M[i] / 1000 * EX;
+  { let mn = Infinity, mx = -Infinity; for (let i = 0; i < GW * GH; i++) { mn = Math.min(mn, HM[i]); mx = Math.max(mx, HM[i]); }
+    console.log(`[terrain] dem ${GW}x${GH}, height units min ${mn.toFixed(2)} max ${mx.toFixed(2)}`); }
   const hAt = (x, z) => {
     const u = (x / W + .5) * (GW - 1), v = (z / D + .5) * (GH - 1);
     const i = Math.max(0, Math.min(GW - 2, Math.floor(u))), j = Math.max(0, Math.min(GH - 2, Math.floor(v)));
@@ -50,7 +53,7 @@ export async function createFako(canvas, labelLayer, { base = '', shift = () => 
   // terrain
   const geo = new THREE.PlaneGeometry(W, D, GW - 1, GH - 1); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let k = 0; k < GW * GH; k++) pos.setY(k, HM[k]);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) pos.setY(j * GW + i, HM[j * GW + i]); // row 0 = north
   geo.computeVertexNormals();
   const tex = new THREE.Texture(relImg); tex.needsUpdate = true; tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());

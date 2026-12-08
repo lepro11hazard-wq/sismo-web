@@ -27,6 +27,9 @@ export const mmiColor = mmi => MMI_COL[Math.max(2, Math.min(5, Math.round(mmi ||
 
 const ease = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+const DEM_W = 520, DEM_H = 450; // dem.bin grid (tools/make_dem_bin.ps1)
+const loadBin = src => fetch(src).then(r => { if (!r.ok) throw new Error(`${src}: HTTP ${r.status}`); return r.arrayBuffer(); })
+  .then(b => { if (b.byteLength !== DEM_W * DEM_H * 2) throw new Error(`${src}: ${b.byteLength} bytes, expected ${DEM_W * DEM_H * 2}`); return b; });
 
 const VERT = `varying vec2 vUv;varying vec3 vW;varying vec3 vN;
 void main(){vUv=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
@@ -54,7 +57,7 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`;
 
-export async function createScene({ canvas, labelsEl, demUrl = 'assets/terrain/dem.png', reliefUrl = 'assets/terrain/relief.jpg' }) {
+export async function createScene({ canvas, labelsEl, demUrl = 'assets/terrain/dem.bin', reliefUrl = 'assets/terrain/relief.jpg' }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -64,13 +67,11 @@ export async function createScene({ canvas, labelsEl, demUrl = 'assets/terrain/d
   Object.assign(controls, { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI * .47, minDistance: 8,
     maxDistance: 140, enablePan: true, screenSpacePanning: false, rotateSpeed: .6, zoomSpeed: .8 });
 
-  /* ---------- terrain heights from dem.png (metres = R*256 + G) ---------- */
-  const [demImg, relImg] = await Promise.all([loadImg(demUrl), loadImg(reliefUrl)]);
-  const cv = document.createElement('canvas'); cv.width = demImg.width; cv.height = demImg.height;
-  const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(demImg, 0, 0);
-  const px = c2.getImageData(0, 0, cv.width, cv.height).data;
-  const GW = cv.width, GH = cv.height, HM = new Float32Array(GW * GH);
-  for (let i = 0; i < GW * GH; i++) HM[i] = (px[i * 4] * 256 + px[i * 4 + 1]) / 1000 * EX;
+  /* ---------- terrain heights from dem.bin: Uint16 metres, 520x450, north row first ----------
+     Read with fetch, not a canvas, so browser anti-fingerprinting noise cannot change them. */
+  const [demBuf, relImg] = await Promise.all([loadBin(demUrl), loadImg(reliefUrl)]);
+  const GW = DEM_W, GH = DEM_H, M = new Uint16Array(demBuf), HM = new Float32Array(GW * GH);
+  for (let i = 0; i < GW * GH; i++) HM[i] = M[i] / 1000 * EX;
   function hAt(x, z) { // bilinear height at a world point
     const u = (x / W + .5) * (GW - 1), v = (z / D + .5) * (GH - 1);
     const i = Math.max(0, Math.min(GW - 2, Math.floor(u))), j = Math.max(0, Math.min(GH - 2, Math.floor(v)));
@@ -89,9 +90,7 @@ export async function createScene({ canvas, labelsEl, demUrl = 'assets/terrain/d
     for (let i = 0; i < GW * GH; i++) { mn = Math.min(mn, HM[i]); mx = Math.max(mx, HM[i]); gmx = Math.max(gmx, pos.getY(i));
       if (i % GW < GW - 1 && Math.abs(HM[i + 1] - HM[i]) > .9) jumps++; }
     console.log(`[terrain] dem ${GW}x${GH}, height units min ${mn.toFixed(2)} max ${mx.toFixed(2)} (mesh max ${gmx.toFixed(2)}), jumps >500 m: ${jumps}`);
-    if (GW !== 520 || GH !== 450 || mx > 8 || jumps > 50)
-      console.warn('[terrain] dem.png looks wrong as read by this browser (expected 520x450, max ~7.2, no jumps). '
-        + 'A canvas anti-fingerprinting setting or extension can change getImageData values.');
+    if (mx > 8 || jumps > 50) console.warn('[terrain] dem.bin looks wrong (expected max ~7.2 and no jumps).');
   }
   const tex = new THREE.Texture(relImg); tex.needsUpdate = true; tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());

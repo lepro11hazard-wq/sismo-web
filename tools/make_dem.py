@@ -4,6 +4,7 @@ Bake REAL Mount Cameroon terrain for the Sismo dashboard.
 Downloads free AWS Terrarium elevation tiles (no API key) once, stitches them,
 and writes two files used by dashboard.html:
     assets/terrain/dem.png     -> heights (metres, 16-bit packed in R,G)
+                                  then run tools/make_dem_bin.ps1 to rebuild dem.bin, which the pages load
     assets/terrain/relief.jpg  -> dark shaded relief texture (gold roads, red veins)
 
 Run from the sismo-web folder (PowerShell, one line):
