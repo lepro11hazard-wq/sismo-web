@@ -6,7 +6,7 @@
 // the six steps follow the story_step messages it sends. Nothing is ever sent automatically:
 // the Approve button is the only thing that calls POST /api/events/{id}/approve.
 // API_BASE / WS_BASE come from js/config.js.
-import { createScene, mmiColor, REJECTED_COL } from './dashboard3d.js';
+import { createScene, mmiColor, REJECTED_COL } from './dashboard3d.js?v=v3.7';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

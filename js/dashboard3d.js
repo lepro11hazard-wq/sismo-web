@@ -82,8 +82,17 @@ export async function createScene({ canvas, labelsEl, demUrl = 'assets/terrain/d
 
   const geo = new THREE.PlaneGeometry(W, D, GW - 1, GH - 1); geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < GW * GH; i++) pos.setY(i, HM[i]);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) pos.setY(j * GW + i, HM[j * GW + i]); // row 0 = north
   geo.computeVertexNormals();
+  { // sanity check: expect min 0 and max about 7.2 (4000 m * 1.8 / 1000); mesh must match the decoded grid
+    let mn = Infinity, mx = -Infinity, gmx = -Infinity, jumps = 0;
+    for (let i = 0; i < GW * GH; i++) { mn = Math.min(mn, HM[i]); mx = Math.max(mx, HM[i]); gmx = Math.max(gmx, pos.getY(i));
+      if (i % GW < GW - 1 && Math.abs(HM[i + 1] - HM[i]) > .9) jumps++; }
+    console.log(`[terrain] dem ${GW}x${GH}, height units min ${mn.toFixed(2)} max ${mx.toFixed(2)} (mesh max ${gmx.toFixed(2)}), jumps >500 m: ${jumps}`);
+    if (GW !== 520 || GH !== 450 || mx > 8 || jumps > 50)
+      console.warn('[terrain] dem.png looks wrong as read by this browser (expected 520x450, max ~7.2, no jumps). '
+        + 'A canvas anti-fingerprinting setting or extension can change getImageData values.');
+  }
   const tex = new THREE.Texture(relImg); tex.needsUpdate = true; tex.colorSpace = THREE.NoColorSpace;
   tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const U = { map: { value: tex }, uTime: { value: 0 }, uEpi: { value: new THREE.Vector2(0, 0) }, uZoneR: { value: new THREE.Vector2(2.6, 1.8) },
