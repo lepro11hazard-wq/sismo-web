@@ -44,6 +44,9 @@ const D = {
   story: { active: false, step: 0, text: '', t0: 0, stepT0: 0, pause: 8, highlight: {} },
 };
 let role = 'analyst', tab = 'event', approveMsg = '';
+// Story steps 1-3: fusion is paused in the backend, so there is no score yet
+const WAITING = 'Stations only · waiting for more sources';
+const waiting = () => !D.event && D.story.active && D.story.step >= 1 && D.story.step <= 3;
 
 /* ---------- API ---------- */
 async function api(path, opts = {}) {
@@ -171,7 +174,7 @@ function statsData() {
   const e = D.event, list = [...D.reports.values()];
   if (role === 'analyst') {
     const live = [...D.stations.values()].filter(s => s.status === 'online').length, mx = maxMmi();
-    return [[e ? e.confidence : '—', '/100', 'Confidence'], [e?.magnitude_est != null ? e.magnitude_est.toFixed(1) : '—', 'M', 'Est. magnitude', 1],
+    return [waiting() ? [WAITING, '', 'Confidence', 0, 'wait'] : [e ? e.confidence : '—', '/100', 'Confidence'], [e?.magnitude_est != null ? e.magnitude_est.toFixed(1) : '—', 'M', 'Est. magnitude', 1],
       [e?.depth_km != null ? Math.round(e.depth_km) : '—', 'km', 'Depth'], [D.stations.size ? `${live}/${D.stations.size}` : '—', '', 'Stations live'],
       [D.sites.length ? `${D.records.size}/${D.sites.length}` : '—', '', 'Seismoscopes'], [list.length ? list.filter(counted).length : '—', '', 'Citizen reports'],
       [mx ? roman(mx) : '—', 'MMI', 'Max felt', 1]];
@@ -183,7 +186,7 @@ function statsData() {
 }
 let lastStats = '';
 function renderStats() {
-  const html = statsData().map(([v, u, k, pre]) => `<div class="stat"><div class="v">${pre && v !== '—' ? `<u>${u}</u>${esc(v)}` : `${esc(v)}${v !== '—' && u ? `<u>${u}</u>` : ''}`}</div><div class="k">${k}</div></div>`).join('');
+  const html = statsData().map(([v, u, k, pre, cls]) => cls ? `<div class="stat"><div class="v ${cls}">${esc(v)}</div><div class="k">${k}</div></div>` : `<div class="stat"><div class="v">${pre && v !== '—' ? `<u>${u}</u>${esc(v)}` : `${esc(v)}${v !== '—' && u ? `<u>${u}</u>` : ''}`}</div><div class="k">${k}</div></div>`).join('');
   if (html === lastStats) return;
   const old = lastStats; $('stats').innerHTML = html; lastStats = html;
   if (old) [...$('stats').children].forEach(el => el.classList.add('flash'));
@@ -323,20 +326,28 @@ $('dbody').addEventListener('click', e => {
 });
 
 /** The only way an alert goes out: a person presses Approve. */
+// The analyst types the token (the server's ANALYST_TOKEN) and their name once per browser tab;
+// both stay in sessionStorage only and go in the X-Analyst-Token header and the request body.
+const TOKEN_KEY = 'sismo.analystToken', NAME_KEY = 'sismo.analystName';
 async function approve() {
   const e = D.event; if (!e || e.alert_status !== 'pending_approval') return;
+  const token = sessionStorage.getItem(TOKEN_KEY) || prompt('Analyst token (ANALYST_TOKEN on the server):');
+  if (!token) return;
+  const name = sessionStorage.getItem(NAME_KEY) || prompt('Your name, recorded with the approval:') || 'analyst';
   approveMsg = 'Sending approval…'; renderDrawer();
   try {
-    const res = await post(`/api/events/${e.id}/approve`);
-    if (res && res.alert_status) D.event = { ...D.event, ...res };
-    approveMsg = 'Approved. Alert status: ' + (res?.alert_status || 'approved') + '.';
+    const res = await api(`/api/events/${e.id}/approve`, { method: 'POST', headers: { 'X-Analyst-Token': token }, body: JSON.stringify({ analyst: name }) });
+    sessionStorage.setItem(TOKEN_KEY, token); sessionStorage.setItem(NAME_KEY, name);
+    D.event = { ...D.event, ...res }; approveMsg = '';
   } catch (err) {
-    approveMsg = err.status === 404 || err.status === 405
-      ? 'The backend has no approve endpoint yet (planned for milestone M5). Nothing was sent.'
-      : 'Approval failed (' + (err.status || 'no connection') + '). Nothing was sent.';
+    if (err.status === 401) sessionStorage.removeItem(TOKEN_KEY);
+    approveMsg = { 401: 'Wrong analyst token.', 503: 'Approval is switched off on the server (ANALYST_TOKEN is not set).',
+      409: 'No alert is waiting for approval.' }[err.status] || `Approval failed (${err.status || 'no connection'}).`;
+    approveMsg += ' Nothing was sent.';
   }
   refresh();
 }
+const approvedNote = e => `Approved by ${e.approved_by || 'analyst'} at ${new Date(e.approved_ms).toISOString().slice(11, 16)} UTC. No SMS is sent yet.`;
 
 const STATE_LABEL = { candidate: 'CANDIDATE', probable: 'PROBABLE', confirmed: 'CONFIRMED', unverified_crowd: 'UNVERIFIED CROWD', noise: 'NOISE' };
 function eventTab() {
@@ -347,10 +358,11 @@ function eventTab() {
       <p>Shaking up to <b>intensity ${roman(r.maxMmi)}</b> reported from ${r.quarters.length} quarters: ${esc(r.quarters.slice(0, 6).join(', '))}${r.quarters.length > 6 ? '…' : ''}. ${r.damage ? `<b>${r.damage} damage reports.</b>` : 'No damage reported so far.'}</p>
       ${(e.evidence_issues || [])[0] ? `<p>Open question: ${esc(e.evidence_issues[0].text)}.</p>` : ''}</div>` : '<p class="empty">The brief appears once Sismo has located a probable or confirmed event.</p>';
     return `<div class="sec"><h3>Responder brief${sim}</h3>${brief}</div>
-      <div class="sec"><h3>Public alert</h3><button class="cta" disabled>${al === 'pending_approval' ? 'Waiting for analyst approval' : al === 'approved' ? 'Alert approved' : 'Not ready'}</button><p class="note">Sismo never sends a public alert on its own. An analyst must approve it first.</p></div>`;
+      <div class="sec"><h3>Public alert</h3><button class="cta" disabled>${al === 'pending_approval' ? 'Waiting for analyst approval' : al === 'approved' ? 'Alert approved by analyst' : 'Not ready'}</button><p class="note">${al === 'approved' ? esc(approvedNote(e)) + '<br>' : ''}Sismo never sends a public alert on its own. An analyst must approve it first.</p></div>`;
   }
   const b = e?.breakdown || {};
-  const head = e ? `${e.confidence}<u>/100</u><span class="state">${STATE_LABEL[e.state] || esc(String(e.state).toUpperCase())}</span>` : '—<u>/100</u>';
+  const head = e ? `${e.confidence}<u>/100</u><span class="state">${STATE_LABEL[e.state] || esc(String(e.state).toUpperCase())}</span>`
+    : waiting() ? `<span class="wait">${WAITING}</span>` : '—<u>/100</u>';
   const sub = e ? `${esc(whereFromBuea(e))} · depth ${Math.round(e.depth_km)} km · M ${e.magnitude_est?.toFixed(1)} (approx.) · zone ±${e.uncertainty_km?.toFixed(1)} km`
     : D.story.active ? esc(D.story.text) : 'No event yet. Press play to run the Buea tremor scenario.';
   const why = (e?.score_history || []).map(h => `<li><b>${h.delta >= 0 ? '+' : ''}${h.delta}</b>${esc(h.reason)}</li>`).join('');
@@ -360,8 +372,8 @@ function eventTab() {
     <div class="sec"><h3>Why this score</h3>${BARS.map(([k, n, mx]) => { const v = b[k] || 0; return `<div class="bar"><div class="r"><span>${n}</span><b>${v}<u> / ${mx}</u></b></div><div class="tr"><i style="width:${Math.min(100, v / mx * 100)}%"></i></div></div>`; }).join('')}
     <ul class="why">${why}</ul></div>
     <div class="sec"><h3>Gaps &amp; conflicts</h3><ul class="gap">${gaps || `<li class="empty" style="border:0">${e ? 'None found.' : 'Nothing yet.'}</li>`}</ul></div>
-    <div class="sec"><button class="cta" id="approveBtn" ${al === 'pending_approval' && !approveMsg.startsWith('Sending') ? '' : 'disabled'}>${al === 'pending_approval' ? 'Approve public alert' : al === 'approved' ? 'Alert approved' : 'Approval opens at notification'}</button>
-    <p class="note">${approveMsg ? esc(approveMsg) + '<br>' : ''}Human-approved only. Nothing is sent automatically.</p></div>`;
+    <div class="sec"><button class="cta" id="approveBtn" ${al === 'pending_approval' && !approveMsg.startsWith('Sending') ? '' : 'disabled'}>${al === 'pending_approval' ? 'Approve public alert' : al === 'approved' ? 'Alert approved by analyst' : 'Approval opens at notification'}</button>
+    <p class="note">${approveMsg ? esc(approveMsg) + '<br>' : ''}${al === 'approved' ? esc(approvedNote(e)) + '<br>' : ''}Human-approved only. Nothing is sent automatically.</p></div>`;
 }
 function reportsTab() {
   const list = [...D.reports.values()], ok = list.filter(r => r.status === 'accepted').length, bad = list.filter(r => r.status === 'rejected').length;
